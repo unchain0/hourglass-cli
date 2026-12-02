@@ -184,9 +184,97 @@ func blank(record []string) bool {
 	return true
 }
 
+// overlapKey identifies one location's day. Only rows that share both may
+// conflict: the same time at another location is a valid parallel schedule.
+type overlapKey struct {
+	location int
+	date     string
+}
+
+type rowSpan struct {
+	row      Row
+	location hourglass.PWLocation
+	start    time.Time
+	end      time.Time
+}
+
+// overlapProblems reports rows whose time ranges intersect on the same location
+// and date. Ranges that only touch (one ends when the other starts) stay valid.
+func overlapProblems(rows []Row, locations []hourglass.PWLocation) []Problem {
+	groups, order := groupSpans(rows, locations)
+	var problems []Problem
+	for _, key := range order {
+		problems = append(problems, conflictProblems(groups[key])...)
+	}
+	sort.SliceStable(problems, func(i, j int) bool { return problems[i].Line < problems[j].Line })
+	return problems
+}
+
+func groupSpans(rows []Row, locations []hourglass.PWLocation) (map[overlapKey][]rowSpan, []overlapKey) {
+	groups := make(map[overlapKey][]rowSpan, len(rows))
+	order := make([]overlapKey, 0, len(rows))
+	for _, row := range rows {
+		location, problem := resolveLocation(row, locations)
+		if problem != nil {
+			continue
+		}
+		key := overlapKey{location: location.ID, date: row.Date.Format(time.DateOnly)}
+		if _, seen := groups[key]; !seen {
+			order = append(order, key)
+		}
+		groups[key] = append(groups[key], rowSpan{
+			row:      row,
+			location: location,
+			start:    clockTime(row.Start),
+			end:      clockTime(row.End),
+		})
+	}
+	return groups, order
+}
+
+func conflictProblems(spans []rowSpan) []Problem {
+	var problems []Problem
+	for first := range spans {
+		for later := first + 1; later < len(spans); later++ {
+			if spans[first].start.Before(spans[later].end) && spans[later].start.Before(spans[first].end) {
+				problems = append(problems, overlapProblem(spans[first], spans[later]))
+			}
+		}
+	}
+	return problems
+}
+
+func overlapProblem(earlier, later rowSpan) Problem {
+	return Problem{later.row.Line, fmt.Sprintf(
+		"conflito de horário em %s em %s: %s-%s (%s) sobrepõe %s-%s (%s, linha %d)",
+		later.location.Name, later.row.Date.Format(dateLayoutBR),
+		later.row.Start, later.row.End, rowPublishers(later.row),
+		earlier.row.Start, earlier.row.End, rowPublishers(earlier.row), earlier.row.Line)}
+}
+
+// clockTime reads an HH:MM row time. Parse already validated these values.
+func clockTime(value string) time.Time {
+	parsed, _ := time.Parse("15:04", value)
+	return parsed
+}
+
+func rowPublishers(row Row) string {
+	names := make([]string, 0, 2)
+	for _, name := range []string{row.Publisher1, row.Publisher2} {
+		if name != "" {
+			names = append(names, name)
+		}
+	}
+	if len(names) == 0 {
+		return "sem publicador"
+	}
+	return strings.Join(names, ", ")
+}
+
 // Build resolves names against Hourglass and reports every blocking problem.
 func Build(rows []Row, locations []hourglass.PWLocation, users []hourglass.User, existing []hourglass.PWSlot) Plan {
 	builder := planBuilder{
+		plan:      Plan{Problems: overlapProblems(rows, locations)},
 		locations: locations,
 		users:     users,
 		taken:     make(map[string]struct{}, len(existing)),
