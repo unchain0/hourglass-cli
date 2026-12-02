@@ -1128,13 +1128,9 @@ func (c *CLI) ImportCartSchedule(file string, apply bool) error {
 }
 
 func (c *CLI) printCartPlan(plan cartimport.Plan, apply bool) error {
-	problems := make([]string, 0, len(plan.Problems))
-	for _, problem := range plan.Problems {
-		problems = append(problems, problem.String())
-	}
 	result := map[string]any{
 		"entries":  plan.Entries,
-		"problems": problems,
+		"problems": cartProblemTexts(plan.Problems),
 		"applied":  false,
 	}
 	if err := marshalJSONTo(c.stdout, result); err != nil {
@@ -1147,6 +1143,15 @@ func (c *CLI) printCartPlan(plan cartimport.Plan, apply bool) error {
 		return errors.New("gravação ainda não habilitada: contrato de escrita do Hourglass não confirmado")
 	}
 	return nil
+}
+
+// cartProblemTexts renders blocking problems as the readable lines the CLI prints.
+func cartProblemTexts(problems []cartimport.Problem) []string {
+	texts := make([]string, 0, len(problems))
+	for _, problem := range problems {
+		texts = append(texts, problem.String())
+	}
+	return texts
 }
 
 func marshalJSONTo(w io.Writer, value any) error {
@@ -1274,9 +1279,15 @@ func (c *CLI) SyncCartSheet(file string, apply, prune bool) error {
 	result := map[string]any{
 		"create":   len(diff.Create),
 		"delete":   len(diff.Delete),
-		"problems": problems,
+		"problems": cartProblemTexts(problems),
 		"prune":    prune,
 		"applied":  false,
+	}
+	if len(problems) > 0 {
+		if err := marshalJSONTo(c.stdout, result); err != nil {
+			return err
+		}
+		return fmt.Errorf("planilha com %d problema(s); nada será gravado", len(problems))
 	}
 	if !apply || diff.IsEmpty() {
 		return marshalJSONTo(c.stdout, result)
@@ -1298,17 +1309,13 @@ func parseMonthValue(value, flag string) (time.Time, error) {
 }
 
 func copyResult(fromMonth, toMonth string, sourceSlots, targetBefore int, plan cartimport.Plan) map[string]any {
-	problems := make([]string, 0, len(plan.Problems))
-	for _, problem := range plan.Problems {
-		problems = append(problems, problem.String())
-	}
 	return map[string]any{
 		"from":          fromMonth,
 		"to":            toMonth,
 		"source_slots":  sourceSlots,
 		"target_before": targetBefore,
 		"entries":       plan.Entries,
-		"problems":      problems,
+		"problems":      cartProblemTexts(plan.Problems),
 		"applied":       false,
 	}
 }

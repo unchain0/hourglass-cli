@@ -118,7 +118,7 @@ func sortSheet(rows []ExportRow) {
 // looks at the live schedule; callers compare the result with it.
 func Desired(rows []Row, locations []hourglass.PWLocation, users []hourglass.User) ([]Entry, []Problem) {
 	var entries []Entry
-	var problems []Problem
+	problems := overlapProblems(rows, locations)
 	for _, row := range rows {
 		rowEntries, rowProblems := desiredRow(row, locations, users)
 		entries = append(entries, rowEntries...)

@@ -1117,3 +1117,53 @@ func TestAuthBootstrapFirefox_ExtractsCookiesAtomically(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, os.FileMode(0o700), parent.Mode().Perm())
 }
+
+func TestRun_CartSyncRefusesOverlapsWithoutWrites(t *testing.T) {
+	writes := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/scheduling/pw/locations"):
+			_ = json.NewEncoder(w).Encode([]hourglass.PWLocation{{ID: 1, Name: "Local Exemplo 1"}})
+		case strings.HasSuffix(r.URL.Path, "/fsreport/users"):
+			_ = json.NewEncoder(w).Encode(hourglass.UsersResponse{Users: []hourglass.User{
+				{ID: 10, Descriptor: "Pessoa Exemplo A"},
+				{ID: 11, Descriptor: "Pessoa Exemplo B"},
+				{ID: 12, Descriptor: "Pessoa Exemplo C"},
+			}})
+		case strings.Contains(r.URL.Path, "/scheduling/pw/schedule/"):
+			_ = json.NewEncoder(w).Encode([]hourglass.PWSlot{})
+		case strings.HasSuffix(r.URL.Path, "/scheduling/pw/schedule"):
+			writes++
+			http.Error(w, "write must not happen", http.StatusInternalServerError)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+	t.Setenv("HOURGLASS_URL", server.URL+"/api/v0.2")
+	t.Setenv("HOURGLASS_ALLOW_CART", "1")
+
+	sheet := filepath.Join(t.TempDir(), "planilha.csv")
+	content := "local,data,inicio,fim,publicador1,publicador2\n" +
+		"Local Exemplo 1,02/12/2026,05:45,07:30,Pessoa Exemplo A,\n" +
+		"Local Exemplo 1,02/12/2026,07:00,09:30,Pessoa Exemplo B,\n" +
+		"Local Exemplo 1,02/12/2026,07:30,09:00,Pessoa Exemplo C,\n"
+	require.NoError(t, os.WriteFile(sheet, []byte(content), 0o600))
+
+	cases := map[string][]string{
+		"dry-run": {"schedule", "cart", "sync", "--file", sheet},
+		"apply":   {"schedule", "cart", "sync", "--file", sheet, "--apply", "--prune"},
+	}
+	for name, args := range cases {
+		t.Run(name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			code := run(args, &stdout, &stderr)
+			assert.Equal(t, 1, code)
+			assert.Contains(t, stderr.String(), "2 problema(s)")
+			assert.Contains(t, stdout.String(), "conflito de horário")
+			assert.Contains(t, stdout.String(), `"applied":false`)
+		})
+	}
+	assert.Equal(t, 0, writes)
+}
