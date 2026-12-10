@@ -1,0 +1,3653 @@
+{
+  "meta": {
+    "source": "src/api/*.ts from the public source maps",
+    "modules": 41,
+    "endpoints": 343,
+    "method": "signature params, searchParams keys, json body keys, response type"
+  },
+  "endpoints": {
+    "hg-001": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-002": {
+      "params": [
+        "req"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "TwoFactorChallengeStatusResponse",
+      "response_fields": []
+    },
+    "hg-003": {
+      "params": [
+        "challenge"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "TwoFactorChallenge",
+      "response_fields": []
+    },
+    "hg-004": {
+      "params": [
+        "tfResp"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "LoginResponse",
+      "response_fields": []
+    },
+    "hg-005": {
+      "params": [
+        "state"
+      ],
+      "query": [],
+      "body": [
+        "state"
+      ],
+      "body_required": true,
+      "response_type": "AppleChangeResponse",
+      "response_fields": []
+    },
+    "hg-006": {
+      "params": [
+        "authData"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-007": {
+      "params": [
+        "curPass",
+        "newEmail"
+      ],
+      "query": [],
+      "body": [
+        "curPassword",
+        "newEmail"
+      ],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-008": {
+      "params": [
+        "code"
+      ],
+      "query": [],
+      "body": [
+        "code"
+      ],
+      "body_required": true,
+      "response_type": "VerifyEmailResponse",
+      "response_fields": []
+    },
+    "hg-009": {
+      "params": [
+        "req"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "ForgotPWResponse",
+      "response_fields": []
+    },
+    "hg-010": {
+      "params": [
+        "req"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-011": {
+      "params": [
+        "state"
+      ],
+      "query": [],
+      "body": [
+        "state"
+      ],
+      "body_required": true,
+      "response_type": "GoogleChangeResponse",
+      "response_fields": []
+    },
+    "hg-012": {
+      "params": [
+        "credentials"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "LoginResponse",
+      "response_fields": []
+    },
+    "hg-013": {
+      "params": [
+        "curPass",
+        "newPass",
+        "verifyNewPass"
+      ],
+      "query": [],
+      "body": [
+        "curPassword",
+        "newPassword",
+        "verifyNewPassword"
+      ],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-014": {
+      "params": [
+        "nonce"
+      ],
+      "query": [],
+      "body": [
+        "nonce"
+      ],
+      "body_required": true,
+      "response_type": "AuthState",
+      "response_fields": []
+    },
+    "hg-015": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "CredentialRequestOptions",
+      "response_fields": []
+    },
+    "hg-016": {
+      "params": [
+        "credential"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-017": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-018": {
+      "params": [
+        "pkInfo"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "PasskeyMetadata",
+      "response_fields": []
+    },
+    "hg-019": {
+      "params": [
+        "pkId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-020": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "CredentialCreationOptions",
+      "response_fields": []
+    },
+    "hg-021": {
+      "params": [
+        "cred"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-022": {
+      "params": [
+        "circuit_id",
+        "user_id"
+      ],
+      "query": [],
+      "body": [
+        "circuit_id",
+        "user_id"
+      ],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-023": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-024": {
+      "params": [
+        "circuit_id",
+        "user_id"
+      ],
+      "query": [],
+      "body": [
+        "circuit_id",
+        "user_id"
+      ],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-025": {
+      "params": [
+        "cong_id"
+      ],
+      "query": [],
+      "body": [
+        "cong_id"
+      ],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-026": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-027": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "Circuit",
+      "response_fields": []
+    },
+    "hg-028": {
+      "params": [
+        "code"
+      ],
+      "query": [],
+      "body": [
+        "code"
+      ],
+      "body_required": true,
+      "response_type": "number",
+      "response_fields": []
+    },
+    "hg-029": {
+      "params": [
+        "payload"
+      ],
+      "query": [],
+      "body": [
+        "msg"
+      ],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-030": {
+      "params": [
+        "circuit_id"
+      ],
+      "query": [],
+      "body": [
+        "circuit_id"
+      ],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-031": {
+      "params": [
+        "email"
+      ],
+      "query": [],
+      "body": [
+        "email"
+      ],
+      "body_required": true,
+      "response_type": "User",
+      "response_fields": []
+    },
+    "hg-032": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-033": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "Address",
+      "response_fields": []
+    },
+    "hg-034": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "Address",
+      "response_fields": []
+    },
+    "hg-035": {
+      "params": [
+        "langGroupId"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "AttendanceResponse",
+      "response_fields": []
+    },
+    "hg-036": {
+      "params": [
+        "attendance",
+        "langGroupId"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "Attendance",
+      "response_fields": []
+    },
+    "hg-037": {
+      "params": [
+        "id"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-038": {
+      "params": [
+        "attendance",
+        "langGroupId"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "Attendance",
+      "response_fields": []
+    },
+    "hg-039": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "Cong",
+      "response_fields": []
+    },
+    "hg-040": {
+      "params": [
+        "model"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-041": {
+      "params": [
+        "message"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-042": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-043": {
+      "params": [
+        "guid"
+      ],
+      "query": [
+        "guid"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "Cong",
+      "response_fields": []
+    },
+    "hg-044": {
+      "params": [
+        "group"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "Cong",
+      "response_fields": []
+    },
+    "hg-045": {
+      "params": [
+        "group"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "Cong",
+      "response_fields": []
+    },
+    "hg-046": {
+      "params": [
+        "lgroup_id"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-047": {
+      "params": [
+        "value",
+        "state"
+      ],
+      "query": [],
+      "body": [
+        "response",
+        "state"
+      ],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-048": {
+      "params": [
+        "congId",
+        "shareText"
+      ],
+      "query": [],
+      "body": [
+        "congShareText"
+      ],
+      "body_required": true,
+      "response_type": "Cong",
+      "response_fields": []
+    },
+    "hg-049": {
+      "params": [
+        "id"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-050": {
+      "params": [
+        "cong"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "Cong",
+      "response_fields": []
+    },
+    "hg-051": {
+      "params": [
+        "id"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-052": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "number",
+      "response_fields": []
+    },
+    "hg-053": {
+      "params": [
+        "key"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "E2EKey",
+      "response_fields": []
+    },
+    "hg-054": {
+      "params": [
+        "key"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "E2EKey",
+      "response_fields": []
+    },
+    "hg-055": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "E2EMigrationSummary",
+      "response_fields": []
+    },
+    "hg-056": {
+      "params": [
+        "userId",
+        "ec",
+        "forceDecrypted"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "EmergencyContact",
+      "response_fields": []
+    },
+    "hg-057": {
+      "params": [
+        "userId",
+        "ec",
+        "forceDecrypted"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "EmergencyContact",
+      "response_fields": []
+    },
+    "hg-058": {
+      "params": [
+        "userId",
+        "ecId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-059": {
+      "params": [
+        "userId",
+        "ecId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-060": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "ExportResponse",
+      "response_fields": []
+    },
+    "hg-061": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-062": {
+      "params": [
+        "group"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "FSGroup",
+      "response_fields": []
+    },
+    "hg-063": {
+      "params": [
+        "groupID"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-064": {
+      "params": [
+        "group"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "FSGroup",
+      "response_fields": []
+    },
+    "hg-065": {
+      "params": [
+        "accept"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "InviteAcceptResponse",
+      "response_fields": []
+    },
+    "hg-066": {
+      "params": [
+        "code"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "InviteDetails",
+      "response_fields": []
+    },
+    "hg-067": {
+      "params": [
+        "req"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "VerifyEmailResponse",
+      "response_fields": []
+    },
+    "hg-068": {
+      "params": [
+        "userId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "InviteResponse",
+      "response_fields": []
+    },
+    "hg-069": {
+      "params": [
+        "userId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-070": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "Job",
+      "response_fields": []
+    },
+    "hg-071": {
+      "params": [
+        "jobId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "Job",
+      "response_fields": []
+    },
+    "hg-072": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-073": {
+      "params": [
+        "userId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-074": {
+      "params": [
+        "userId",
+        "groups"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-075": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "ReportsRange",
+      "response_fields": []
+    },
+    "hg-076": {
+      "params": [
+        "svcYear"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-077": {
+      "params": [
+        "futureAP",
+        "del"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-078": {
+      "params": [
+        "svcYear"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-079": {
+      "params": [
+        "report",
+        "undo"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "Report",
+      "response_fields": []
+    },
+    "hg-080": {
+      "params": [
+        "userId",
+        "extra"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-081": {
+      "params": [
+        "report"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "Report",
+      "response_fields": []
+    },
+    "hg-082": {
+      "params": [
+        "report"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-083": {
+      "params": [
+        "report"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "Report",
+      "response_fields": []
+    },
+    "hg-084": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "Startup",
+      "response_fields": []
+    },
+    "hg-085": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "CongAnalysis",
+      "response_fields": []
+    },
+    "hg-086": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "APSummary",
+      "response_fields": []
+    },
+    "hg-087": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "CongAverages",
+      "response_fields": []
+    },
+    "hg-088": {
+      "params": [
+        "groupId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "GroupAverage",
+      "response_fields": []
+    },
+    "hg-089": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "MissingReport",
+      "response_fields": []
+    },
+    "hg-090": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "MonthSummary",
+      "response_fields": []
+    },
+    "hg-091": {
+      "params": [
+        "year",
+        "month"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-092": {
+      "params": [
+        "year",
+        "month",
+        "req"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "MonthSummary",
+      "response_fields": []
+    },
+    "hg-093": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "MonthDetail",
+      "response_fields": []
+    },
+    "hg-094": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "ReportTotals",
+      "response_fields": []
+    },
+    "hg-095": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-096": {
+      "params": [
+        "year"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-097": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "MonthStatistics",
+      "response_fields": []
+    },
+    "hg-098": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-099": {
+      "params": [
+        "transferReq"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "Transfer",
+      "response_fields": []
+    },
+    "hg-100": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-101": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-102": {
+      "params": [
+        "transferReq"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "Transfer",
+      "response_fields": []
+    },
+    "hg-103": {
+      "params": [
+        "transferId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-104": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-105": {
+      "params": [
+        "user",
+        "forceDecrypted"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "User",
+      "response_fields": []
+    },
+    "hg-106": {
+      "params": [
+        "user",
+        "delegateUserId"
+      ],
+      "query": [],
+      "body": [
+        "delegateuser_id",
+        "id",
+        "users_id"
+      ],
+      "body_required": true,
+      "response_type": "User",
+      "response_fields": []
+    },
+    "hg-107": {
+      "params": [
+        "user",
+        "delegateId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "User",
+      "response_fields": []
+    },
+    "hg-108": {
+      "params": [
+        "userUpdate"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-109": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-110": {
+      "params": [
+        "user",
+        "reason"
+      ],
+      "query": [],
+      "body": [
+        "npreason"
+      ],
+      "body_required": true,
+      "response_type": "NPUser",
+      "response_fields": []
+    },
+    "hg-111": {
+      "params": [
+        "npUserID"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "User",
+      "response_fields": []
+    },
+    "hg-112": {
+      "params": [
+        "user"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "User",
+      "response_fields": []
+    },
+    "hg-113": {
+      "params": [
+        "user"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "User",
+      "response_fields": []
+    },
+    "hg-114": {
+      "params": [
+        "user"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-115": {
+      "params": [
+        "id"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "User",
+      "response_fields": []
+    },
+    "hg-116": {
+      "params": [
+        "user",
+        "forceDecrypted"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "User",
+      "response_fields": []
+    },
+    "hg-117": {
+      "params": [
+        "absence"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "Absence",
+      "response_fields": []
+    },
+    "hg-118": {
+      "params": [
+        "absence"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-119": {
+      "params": [
+        "absence"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "Absence",
+      "response_fields": []
+    },
+    "hg-120": {
+      "params": [
+        "from",
+        "to"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-121": {
+      "params": [
+        "assignment",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "AVAttendantAssignment",
+      "response_fields": []
+    },
+    "hg-122": {
+      "params": [
+        "dates",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-123": {
+      "params": [
+        "dates",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-124": {
+      "params": [
+        "assignmentId",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-125": {
+      "params": [
+        "date",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "AVAttendantAssignment",
+      "response_fields": []
+    },
+    "hg-126": {
+      "params": [
+        "from",
+        "to",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-127": {
+      "params": [
+        "assignment",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "AVAttendantAssignment",
+      "response_fields": []
+    },
+    "hg-128": {
+      "params": [
+        "congNumber"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "CongSearchResponse",
+      "response_fields": []
+    },
+    "hg-129": {
+      "params": [
+        "guid"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "JWorgCong",
+      "response_fields": []
+    },
+    "hg-130": {
+      "params": [
+        "guid"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "JWorgCong",
+      "response_fields": []
+    },
+    "hg-131": {
+      "params": [
+        "guid"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-132": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-133": {
+      "params": [
+        "role"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "CongRole",
+      "response_fields": []
+    },
+    "hg-134": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "CongSettings",
+      "response_fields": []
+    },
+    "hg-135": {
+      "params": [
+        "settings",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "CongSettings",
+      "response_fields": []
+    },
+    "hg-136": {
+      "params": [
+        "start",
+        "end"
+      ],
+      "query": [
+        "fromDate",
+        "toDate"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-137": {
+      "params": [
+        "assignment"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-138": {
+      "params": [
+        "input",
+        "lgroup"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "ScheduledEvent",
+      "response_fields": []
+    },
+    "hg-139": {
+      "params": [
+        "date",
+        "lgroup"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "DeleteStatus",
+      "response_fields": []
+    },
+    "hg-140": {
+      "params": [
+        "from",
+        "to",
+        "lgroup"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-141": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-142": {
+      "params": [
+        "avails"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-143": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-144": {
+      "params": [
+        "loc"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "FSMeetingLocation",
+      "response_fields": []
+    },
+    "hg-145": {
+      "params": [
+        "loc"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-146": {
+      "params": [
+        "month"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-147": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-148": {
+      "params": [
+        "template"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "FSMeetingTemplate",
+      "response_fields": []
+    },
+    "hg-149": {
+      "params": [
+        "template"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-150": {
+      "params": [
+        "langGroupId"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "InfoBoardOverview",
+      "response_fields": []
+    },
+    "hg-151": {
+      "params": [
+        "langGroupId",
+        "uploadRequest"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "InfoBoardUploadResponse",
+      "response_fields": []
+    },
+    "hg-152": {
+      "params": [
+        "langGroupId",
+        "category"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "InfoBoardCategory",
+      "response_fields": []
+    },
+    "hg-153": {
+      "params": [
+        "langGroupId",
+        "category"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "InfoBoardCategory",
+      "response_fields": []
+    },
+    "hg-154": {
+      "params": [
+        "langGroupId",
+        "categoryId"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-155": {
+      "params": [
+        "langGroupId",
+        "link"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-156": {
+      "params": [
+        "langGroupId",
+        "linkId"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-157": {
+      "params": [
+        "langGroupId"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-158": {
+      "params": [
+        "year"
+      ],
+      "query": [
+        "fromDate",
+        "toDate"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-159": {
+      "params": [
+        "assignment"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "MaintenanceAssignment",
+      "response_fields": []
+    },
+    "hg-160": {
+      "params": [
+        "assignment"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-161": {
+      "params": [
+        "assignment"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "MaintenanceAssignment",
+      "response_fields": []
+    },
+    "hg-162": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-163": {
+      "params": [
+        "task"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "MaintenanceTask",
+      "response_fields": []
+    },
+    "hg-164": {
+      "params": [
+        "task"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-165": {
+      "params": [
+        "task"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "MaintenanceTask",
+      "response_fields": []
+    },
+    "hg-166": {
+      "params": [
+        "mem",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "MemorialSchedule",
+      "response_fields": []
+    },
+    "hg-167": {
+      "params": [
+        "year",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "MemorialSchedule",
+      "response_fields": []
+    },
+    "hg-168": {
+      "params": [
+        "sub",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "DeleteStatus",
+      "response_fields": []
+    },
+    "hg-169": {
+      "params": [
+        "sub",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "UpdateStatus",
+      "response_fields": []
+    },
+    "hg-170": {
+      "params": [
+        "from",
+        "to",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-171": {
+      "params": [
+        "supp",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "DeleteStatus",
+      "response_fields": []
+    },
+    "hg-172": {
+      "params": [
+        "supp",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "MidweekMeetingSupplemental",
+      "response_fields": []
+    },
+    "hg-173": {
+      "params": [
+        "date"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "MM",
+      "response_fields": []
+    },
+    "hg-174": {
+      "params": [
+        "from",
+        "to",
+        "lgroup",
+        "noSubs"
+      ],
+      "query": [
+        "lgroup",
+        "no_subs"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "MMs",
+      "response_fields": []
+    },
+    "hg-175": {
+      "params": [
+        "date",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "MidweekScheduleInfo",
+      "response_fields": []
+    },
+    "hg-176": {
+      "params": [
+        "date"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "MM",
+      "response_fields": []
+    },
+    "hg-177": {
+      "params": [
+        "date",
+        "input",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "MidweekScheduleAssignment",
+      "response_fields": []
+    },
+    "hg-178": {
+      "params": [
+        "date",
+        "coreType",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "MidweekScheduleInfo",
+      "response_fields": []
+    },
+    "hg-179": {
+      "params": [
+        "date",
+        "kind",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "MidweekScheduleInfo",
+      "response_fields": []
+    },
+    "hg-180": {
+      "params": [
+        "date",
+        "input",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "UpdateStatus",
+      "response_fields": []
+    },
+    "hg-181": {
+      "params": [
+        "from",
+        "to",
+        "lgroup",
+        "noSubs"
+      ],
+      "query": [
+        "lgroup",
+        "no_subs"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "MMs",
+      "response_fields": []
+    },
+    "hg-182": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-183": {
+      "params": [
+        "overrides",
+        "notificationType"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-184": {
+      "params": [
+        "notifications"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-185": {
+      "params": [
+        "from",
+        "to"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-186": {
+      "params": [
+        "from",
+        "to",
+        "type"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-187": {
+      "params": [
+        "from",
+        "to",
+        "type",
+        "lgroup"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "Job",
+      "response_fields": []
+    },
+    "hg-188": {
+      "params": [
+        "os"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "OtherSchedule",
+      "response_fields": []
+    },
+    "hg-189": {
+      "params": [
+        "month",
+        "slot"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-190": {
+      "params": [
+        "os"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-191": {
+      "params": [
+        "os"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "OtherSchedule",
+      "response_fields": []
+    },
+    "hg-192": {
+      "params": [
+        "kind"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-193": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-194": {
+      "params": [
+        "avails"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-195": {
+      "params": [],
+      "query": [
+        "show_disabled"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-196": {
+      "params": [
+        "def"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "PublicWitnessingDefault",
+      "response_fields": []
+    },
+    "hg-197": {
+      "params": [
+        "def"
+      ],
+      "query": [
+        "show_disabled"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-198": {
+      "params": [],
+      "query": [
+        "disabled"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-199": {
+      "params": [
+        "loc"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "PublicWitnessingLocation",
+      "response_fields": []
+    },
+    "hg-200": {
+      "params": [
+        "loc"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-201": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-202": {
+      "params": [
+        "pr"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-203": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-204": {
+      "params": [
+        "pref"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "PublicWitnessingPreference",
+      "response_fields": []
+    },
+    "hg-205": {
+      "params": [
+        "pref"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-206": {
+      "params": [
+        "schedule"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "PublicWitnessingSchedule",
+      "response_fields": []
+    },
+    "hg-207": {
+      "params": [
+        "from",
+        "to"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-208": {
+      "params": [
+        "from",
+        "to"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-209": {
+      "params": [
+        "schedule"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-210": {
+      "params": [
+        "code"
+      ],
+      "query": [],
+      "body": [
+        "code"
+      ],
+      "body_required": true,
+      "response_type": "PublicWitnessingLocation",
+      "response_fields": []
+    },
+    "hg-211": {
+      "params": [
+        "locationId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-212": {
+      "params": [
+        "locationId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "PublicWitnessingLocation",
+      "response_fields": []
+    },
+    "hg-213": {
+      "params": [
+        "shareId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-214": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "PublicWitnessingAllUsers",
+      "response_fields": []
+    },
+    "hg-215": {
+      "params": [
+        "tag_id"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-216": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-217": {
+      "params": [
+        "terr"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "Territory",
+      "response_fields": []
+    },
+    "hg-218": {
+      "params": [
+        "addr"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "TerritoryAddress",
+      "response_fields": []
+    },
+    "hg-219": {
+      "params": [
+        "cursor"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-220": {
+      "params": [
+        "territoryId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-221": {
+      "params": [
+        "moveAddrs"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-222": {
+      "params": [
+        "addressQuery",
+        "tagIds",
+        "dnc"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "TerritoryAddressSearchResult",
+      "response_fields": []
+    },
+    "hg-223": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "TerritoryAddressStatistics",
+      "response_fields": []
+    },
+    "hg-224": {
+      "params": [
+        "territoryId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-225": {
+      "params": [
+        "addressId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-226": {
+      "params": [
+        "territoryId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-227": {
+      "params": [
+        "visitId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-228": {
+      "params": [
+        "addressId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-229": {
+      "params": [
+        "territoryId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-230": {
+      "params": [
+        "ids"
+      ],
+      "query": [],
+      "body": [
+        "ids"
+      ],
+      "body_required": true,
+      "response_type": "TerritoryBulkCheckinResponse",
+      "response_fields": []
+    },
+    "hg-231": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "TerritoryCong",
+      "response_fields": []
+    },
+    "hg-232": {
+      "params": [
+        "congTerr"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "TerritoryCong",
+      "response_fields": []
+    },
+    "hg-233": {
+      "params": [
+        "lat",
+        "lng"
+      ],
+      "query": [
+        "lat",
+        "lng"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "Address",
+      "response_fields": []
+    },
+    "hg-234": {
+      "params": [
+        "address"
+      ],
+      "query": [
+        "address"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "TerritoryAddress",
+      "response_fields": []
+    },
+    "hg-235": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-236": {
+      "params": [
+        "formData"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "UpdateStatus",
+      "response_fields": []
+    },
+    "hg-237": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "TerritoryRequest",
+      "response_fields": []
+    },
+    "hg-238": {
+      "params": [
+        "id"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "DeleteStatus",
+      "response_fields": []
+    },
+    "hg-239": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-240": {
+      "params": [
+        "latest_only"
+      ],
+      "query": [
+        "latest_only"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-241": {
+      "params": [
+        "terr"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "TerritoryRecord",
+      "response_fields": []
+    },
+    "hg-242": {
+      "params": [
+        "ids"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-243": {
+      "params": [
+        "id"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "DeleteStatus",
+      "response_fields": []
+    },
+    "hg-244": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-245": {
+      "params": [
+        "territoryId"
+      ],
+      "query": [],
+      "body": [
+        "territory_id"
+      ],
+      "body_required": true,
+      "response_type": "TerritoryShareToken",
+      "response_fields": []
+    },
+    "hg-246": {
+      "params": [
+        "territoryId"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-247": {
+      "params": [
+        "tokenHash"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-248": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-249": {
+      "params": [
+        "req"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "TerritoryTransfer",
+      "response_fields": []
+    },
+    "hg-250": {
+      "params": [
+        "code"
+      ],
+      "query": [],
+      "body": [
+        "code"
+      ],
+      "body_required": true,
+      "response_type": "TerritoryTransfer",
+      "response_fields": []
+    },
+    "hg-251": {
+      "params": [
+        "code"
+      ],
+      "query": [],
+      "body": [
+        "code"
+      ],
+      "body_required": true,
+      "response_type": "TerritoryTransfer",
+      "response_fields": []
+    },
+    "hg-252": {
+      "params": [
+        "id"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-253": {
+      "params": [
+        "req"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "TerritoryTransfer",
+      "response_fields": []
+    },
+    "hg-254": {
+      "params": [
+        "id"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "DeleteStatus",
+      "response_fields": []
+    },
+    "hg-255": {
+      "params": [
+        "id"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "Territory",
+      "response_fields": []
+    },
+    "hg-256": {
+      "params": [
+        "territoryId",
+        "sortOrder"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-257": {
+      "params": [
+        "input",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "UserPrivileges",
+      "response_fields": []
+    },
+    "hg-258": {
+      "params": [
+        "privileges",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-259": {
+      "params": [
+        "lgroup"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "UserPrivilegeMap",
+      "response_fields": []
+    },
+    "hg-260": {
+      "params": [
+        "id",
+        "lgroup"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "UserPrivileges",
+      "response_fields": []
+    },
+    "hg-261": {
+      "params": [
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-262": {
+      "params": [
+        "input",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "CongregationTradeResponse",
+      "response_fields": []
+    },
+    "hg-263": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-264": {
+      "params": [
+        "congId",
+        "accept",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [
+        "accept"
+      ],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-265": {
+      "params": [
+        "congID",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "DeleteStatus",
+      "response_fields": []
+    },
+    "hg-266": {
+      "params": [
+        "congID",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "Congregation",
+      "response_fields": []
+    },
+    "hg-267": {
+      "params": [
+        "congID",
+        "details",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "UpdateStatus",
+      "response_fields": []
+    },
+    "hg-268": {
+      "params": [
+        "history",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "ImportStats",
+      "response_fields": []
+    },
+    "hg-269": {
+      "params": [
+        "last_given",
+        "lgroup"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-270": {
+      "params": [
+        "congID",
+        "lastGiven",
+        "lgroup"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-271": {
+      "params": [
+        "pts",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-272": {
+      "params": [
+        "input",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "WMSchedule",
+      "response_fields": []
+    },
+    "hg-273": {
+      "params": [
+        "congID",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "TradesWithOtherCong",
+      "response_fields": []
+    },
+    "hg-274": {
+      "params": [
+        "input",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "UpdateStatus",
+      "response_fields": []
+    },
+    "hg-275": {
+      "params": [
+        "speakerID",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-276": {
+      "params": [
+        "date",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "WMSchedule",
+      "response_fields": []
+    },
+    "hg-277": {
+      "params": [
+        "date",
+        "part",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "WMSchedule",
+      "response_fields": []
+    },
+    "hg-278": {
+      "params": [
+        "from",
+        "to",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-279": {
+      "params": [
+        "from",
+        "to",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-280": {
+      "params": [
+        "id",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "UpdateStatus",
+      "response_fields": []
+    },
+    "hg-281": {
+      "params": [
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-282": {
+      "params": [
+        "input",
+        "forceDecrypted",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "Speaker",
+      "response_fields": []
+    },
+    "hg-283": {
+      "params": [
+        "cong",
+        "lastGiven",
+        "lgroup"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-284": {
+      "params": [
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "SpeakerExchangeFormat",
+      "response_fields": []
+    },
+    "hg-285": {
+      "params": [
+        "sef",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "UpdateStatus",
+      "response_fields": []
+    },
+    "hg-286": {
+      "params": [
+        "file",
+        "congId",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "UpdateStatus",
+      "response_fields": []
+    },
+    "hg-287": {
+      "params": [
+        "file",
+        "guid",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "UpdateStatus",
+      "response_fields": []
+    },
+    "hg-288": {
+      "params": [
+        "inputs",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": true,
+      "response_type": "UpdateStatus",
+      "response_fields": []
+    },
+    "hg-289": {
+      "params": [
+        "congID",
+        "formData",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "UpdateStatus",
+      "response_fields": []
+    },
+    "hg-290": {
+      "params": [
+        "speakerID",
+        "lgroup"
+      ],
+      "query": [
+        "lgroup"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "DeleteStatus",
+      "response_fields": []
+    },
+    "hg-291": {
+      "params": [
+        "smpw"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-292": {
+      "params": [
+        "tlul",
+        "smpw"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-293": {
+      "params": [
+        "input",
+        "smpw"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-294": {
+      "params": [
+        "from",
+        "to"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-295": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-296": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-297": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-298": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-299": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-300": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-301": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "ExportSMPW",
+      "response_fields": []
+    },
+    "hg-302": {
+      "params": [
+        "id",
+        "type"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "PresignedPost",
+      "response_fields": []
+    },
+    "hg-303": {
+      "params": [
+        "file"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-304": {
+      "params": [
+        "invite"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-305": {
+      "params": [
+        "invite"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-306": {
+      "params": [
+        "user"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "SMPWInvite",
+      "response_fields": []
+    },
+    "hg-307": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-308": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-309": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-310": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-311": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "SMPWLocation",
+      "response_fields": []
+    },
+    "hg-312": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-313": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "SMPWLocation",
+      "response_fields": []
+    },
+    "hg-314": {
+      "params": [
+        "from",
+        "to",
+        "zoneID"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-315": {
+      "params": [
+        "from",
+        "to",
+        "zoneID"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-316": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-317": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-318": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-319": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-320": {
+      "params": [
+        "lat",
+        "lng"
+      ],
+      "query": [],
+      "body": [
+        "lat",
+        "lng"
+      ],
+      "body_required": true,
+      "response_type": "ZoneGeo",
+      "response_fields": []
+    },
+    "hg-321": {
+      "params": [
+        "input",
+        "forReg"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "Congregation",
+      "response_fields": []
+    },
+    "hg-322": {
+      "params": [
+        "model"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "ZoneGeo",
+      "response_fields": []
+    },
+    "hg-323": {
+      "params": [
+        "model"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-324": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "SMPWReport",
+      "response_fields": []
+    },
+    "hg-325": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "SMPWReport",
+      "response_fields": []
+    },
+    "hg-326": {
+      "params": [
+        "from",
+        "to"
+      ],
+      "query": [
+        "from",
+        "to"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-327": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-328": {
+      "params": [
+        "zone_id",
+        "month"
+      ],
+      "query": [],
+      "body": [
+        "month",
+        "zone_id"
+      ],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-329": {
+      "params": [
+        "zone_id",
+        "month"
+      ],
+      "query": [
+        "month",
+        "zone_id"
+      ],
+      "body": [],
+      "body_required": false,
+      "response_type": "SMPWAutoFillRequestStatus",
+      "response_fields": []
+    },
+    "hg-330": {
+      "params": [
+        "email"
+      ],
+      "query": [],
+      "body": [
+        "email"
+      ],
+      "body_required": true,
+      "response_type": "SMPWUser",
+      "response_fields": []
+    },
+    "hg-331": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-332": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-333": {
+      "params": [
+        "zone_id"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "SMPWZoneSetting",
+      "response_fields": []
+    },
+    "hg-334": {
+      "params": [
+        "user"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "SMPWUser",
+      "response_fields": []
+    },
+    "hg-335": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-336": {
+      "params": [
+        "user"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "SMPWUser",
+      "response_fields": []
+    },
+    "hg-337": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-338": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "hgdbSMPWZone",
+      "response_fields": []
+    },
+    "hg-339": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": "SMPWZone",
+      "response_fields": []
+    },
+    "hg-340": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "SMPWZone",
+      "response_fields": []
+    },
+    "hg-341": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "void",
+      "response_fields": []
+    },
+    "hg-342": {
+      "params": [],
+      "query": [],
+      "body": [],
+      "body_required": false,
+      "response_type": null,
+      "response_fields": []
+    },
+    "hg-343": {
+      "params": [
+        "input"
+      ],
+      "query": [],
+      "body": [],
+      "body_required": true,
+      "response_type": "hgdbSMPWZoneDefault",
+      "response_fields": []
+    }
+  }
+}
