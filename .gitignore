@@ -82,3 +82,11 @@ SECURITY.md
 docs/
 /evidence/
 !docs/carrinho-modelo.csv
+!rust/crates/hourglass/verified.json
+!parity/endpoints.json
+!parity/contracts.json
+
+# parity scan cache (chunks, source maps, recovered modules)
+/parity/.cache/
+/rust/parity/.cache/
+/rust/parity.json

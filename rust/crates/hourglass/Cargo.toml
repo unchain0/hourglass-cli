@@ -1,0 +1,36 @@
+[package]
+name = "hourglass"
+version = "0.1.0"
+description = "Hourglass CLI: parity-mapped terminal access to the Hourglass web API"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hourglass"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hourglass"
+path = "src/main.rs"
+
+[dependencies]
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4.5", features = ["derive", "env"] }
+percent-encoding = "2"
+p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[dev-dependencies]
+tempfile = "3"
+wiremock = "0.6"
+
+[lints]
+workspace = true
