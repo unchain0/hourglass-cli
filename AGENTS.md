@@ -1,80 +1,78 @@
 # Repository guide
 
-Go 1.26 automation that reads Hourglass assignment rejections, persists user and execution state, and serves scheduled plus on-demand Telegram notifications. Four binaries share WebAuthn/Chrome token management, GORM persistence, i18n, and OpenTelemetry integration.
+Rust workspace that reads Hourglass assignment rejections, persists user and execution state, serves scheduled plus on-demand Telegram notifications, and exposes a typed CLI over the measured Hourglass API surface. Five binaries share WebAuthn/Chrome token management, SQLite/PostgreSQL persistence, i18n, and telemetry.
 
 ## Structure
 
 ```text
 .
-├── cmd/                              # Daemon and three authentication utilities
-├── src/domain_models/                # Shared contracts, section names, result types
-├── src/engines/rejection_cache/      # In-memory duplicate suppression
-├── src/integrations/
-│   ├── auth/webauthn/                # Native WebAuthn, Chrome profile, token persistence
-│   ├── database/preferences/         # SQLite/Postgres state and audit records
-│   ├── i18n/locales/                 # Embedded en, pt-BR, es, fr TOML messages
-│   └── monitoring/telemetry/         # OTLP traces, metrics, logs
-└── src/services/                     # Hourglass, scheduler, bot, notification
+├── crates/hourglass/src/
+│   ├── bin/                          # hourglass, cli, save-tokens, token-refresh, setup-auth
+│   ├── api/                          # generated endpoint registry (343 endpoints, do not hand edit)
+│   ├── auth/                         # WebAuthn storage/authenticator, Chrome CDP fallback, token manager
+│   ├── hg/                           # typed client, analyzer, enrich, PW, cleanup plan, assign swap, blocklist
+│   ├── preferences/                  # sqlx-backed store, manager, factory
+│   ├── notify/                       # Telegram API/notifier, Resend email
+│   ├── bot/                          # BotRunner, manual check service
+│   ├── cart.rs                       # public witnessing spreadsheet parse/build/copy/export/sync
+│   ├── scheduler.rs                  # periodic analysis, cache, persistence, notifications
+│   ├── i18n.rs + locales/            # embedded en, pt-BR, es, fr messages
+│   ├── hg/client.rs                  # Hourglass HTTP client, cookies/XSRF, 401 forced-renewal retry
+│   ├── session.rs + client.rs        # origin-bound session and generic generated-API call validation
+│   ├── config.rs, logger.rs, telemetry.rs
+├── crates/hourglass/tests/           # conformance, generated drift, service/bot/CLI/binary tests
+├── xtask/                            # parity scan/gen/check and catalog tooling
+├── parity/                           # measured endpoints, contracts, report
+└── scripts/                          # parity CI gate and cart-sync helper
 ```
-
-There is no `internal/` tree. Imports use `hourglass-rejections-rpa/src/...`; older README examples may still show pre-migration paths.
 
 ## Where to look
 
 | Task | Location | Notes |
-|------|----------|-------|
-| Daemon startup and run modes | `cmd/rpa/main.go` | `-once` currently delegates to an injected stub that returns “not implemented” |
-| Dependency wiring | `cmd/rpa/bootstrap.go` | Selects Postgres from `DATABASE_URL`, otherwise preferences defaults |
-| Authentication utilities | `cmd/{setup-auth,save-tokens,token-refresh}/main.go` | Interactive setup/extraction versus unattended renewal |
-| Shared domain contracts | `src/domain_models/` | `AllSections` is the canonical section list |
-| Hourglass HTTP and analysis | `src/services/hourglass/` | Cookies/XSRF, WebAuthn lifecycle, API-to-domain mapping |
-| Scheduled execution | `src/services/scheduler/` | Business-hour policy, concurrent section analysis, cache/persistence |
-| Telegram bot lifecycle | `src/services/bot/` | Preferences, manual checks, notifier startup |
-| Telegram/email delivery | `src/services/notification/` | Callback ordering, whitelist, rate limit, i18n |
-| Preference persistence | `src/integrations/database/preferences/` | GORM models, migrations, SQLite/Postgres selection |
-| Browser/WebAuthn renewal | `src/integrations/auth/webauthn/` | Security-sensitive key and cookie handling |
-
-## Code map
-
-Go LSP and codegraph centrality were unavailable. `Refs` comes from ast-grep queries and import tracing, not semantic LSP references.
-
-| Symbol | Type | Location | Refs | Role |
-|--------|------|----------|------|------|
-| `run` / `runFullMode` | functions | `cmd/rpa/main.go` | entry | Load config, start token manager, bot, scheduler |
-| `buildDependencies` | function | `cmd/rpa/bootstrap.go` | 1 | Construct client, analyzer, preference store |
-| `Client` | struct | `src/services/hourglass/client.go` | 4 packages | Hourglass HTTP, cookies, token renewal |
-| `APIAnalyzer.AnalyzeSection` | method | `src/services/hourglass/analyzer.go` | 3 calls | Map four section families to rejection results |
-| `TokenManager` | struct | `src/integrations/auth/webauthn/token_manager.go` | 4 constructors | Load, renew, persist auth cookies |
-| `BotRunner.Run` | method | `src/services/bot/runner.go` | 1 call | Start Telegram updates and manual checks |
-| `Scheduler.Run` | method | `src/services/scheduler/scheduler.go` | 1 call | Drive periodic concurrent analyses |
-| `TelegramNotifier` | struct | `src/services/notification/telegram.go` | bot factory | Send messages and handle preference callbacks |
-| `PreferenceStore` | interface | `src/integrations/database/preferences/store.go` | 8 files | Persist user preferences, runs, rejections, audit |
+| --- | --- | --- |
+| Daemon startup and run modes | `crates/hourglass/src/bin/cli.rs` | `-once` reports `runOnce not implemented` |
+| Dependency wiring | `crates/hourglass/src/bin/cli.rs` | Selects Postgres from `DATABASE_URL`, otherwise preferences defaults |
+| Authentication utilities | `crates/hourglass/src/bin/{setup_auth,save_tokens,token_refresh}.rs` | Interactive setup/extraction versus unattended renewal |
+| Shared contracts | `crates/hourglass/src/models.rs` | `ALL_SECTIONS` is the canonical section list |
+| Hourglass HTTP and analysis | `crates/hourglass/src/hg/` | Cookies/XSRF, WebAuthn lifecycle, API-to-domain mapping |
+| Scheduled execution | `crates/hourglass/src/scheduler.rs` | Business-hour policy, concurrent section analysis, cache/persistence |
+| Telegram bot lifecycle | `crates/hourglass/src/bot/` | Preferences, manual checks, notifier startup |
+| Telegram/email delivery | `crates/hourglass/src/notify/` | Callback ordering, whitelist, rate limit, i18n |
+| Preference persistence | `crates/hourglass/src/preferences/` | Schema migrations, SQLite/Postgres selection |
+| Browser/WebAuthn renewal | `crates/hourglass/src/auth/` | Security-sensitive key and cookie handling |
+| CLI commands | `crates/hourglass/src/bin/hourglass.rs` | Generated API plus Go-parity commands |
+| Parity catalog generator | `xtask/src/` | `scan`, `gen`, `check` |
 
 ## Rules and invariants
 
-- Treat `src/domain_models.AllSections` as the source of truth; analyzer aliases are input compatibility, not new canonical values.
-- Use structured `log/slog`; telemetry supplies the default logger when OTLP is enabled.
+- Treat `models::ALL_SECTIONS` as the source of truth (`Mechanical Parts`, `Field Ministry`, `Public Witnessing`, `Midweek Meeting`); analyzer aliases are input compatibility, not new canonical values.
+- Keep `Rejection` JSON compatibility: `section`, `who`, `what`, `when`, `timestamp`.
+- Use structured `tracing` logging; telemetry supplies the default logger when OTLP is enabled.
 - Do not log `hglogin`, XSRF cookies, WebAuthn private keys, Telegram tokens, database passwords, or full auth files.
-- Do not weaken owner-only storage: secret directories are `0700`; token, credential, and SQLite files are `0600`.
-- Do not convert documented best-effort Telegram or telemetry operations into fatal failures without tracing the caller behavior.
-- Do not commit runtime artifacts such as root binaries, `coverage.out`, `.playwright-mcp/`, `.omo/`, Chrome profiles, or captured login requests.
-- Local pre-push coverage is 95%; GitHub CI enforces 70% and skips a broader Chrome-dependent test set.
+- Do not weaken owner-only storage: secret directories are `0700`; token, credential, and SQLite files are `0600`. Token files are written through a `0600` temporary file plus atomic rename.
+- Never allow assignee/cart writes to call publish/notify/send endpoints. Generated API writes remain dry-run until `--yes`; hand-written commands obey `HOURGLASS_ALLOW_SEND`, `HOURGLASS_ALLOW_ASSIGN`, and `HOURGLASS_ALLOW_CART`.
+- Do not convert documented best-effort Telegram, audit-log, or telemetry operations into fatal failures without tracing the caller behavior.
+- `crates/hourglass/src/api/*.rs` is generated by `cargo xtask parity gen`; never edit it by hand. `cargo xtask parity check` is the offline drift gate.
+- Do not commit runtime artifacts such as root binaries, `target/`, `parity.json`, `coverage.out`, `data/`, `.hourglass-cli/`, or Chrome profiles.
 
 ## Commands
 
 ```bash
-make build          # build all four binaries
-make test-short     # fast race suite with command/Chrome exclusions
-make test           # full race suite and coverage.out
-make fmt-check      # formatting target; note that it invokes go fmt
-make lint           # golangci-lint v2
-make ci-local       # local CI order plus build
-make run-once       # build and invoke rpa -once
+make build          # build all five binaries (release)
+make test-short     # library and binary unit tests
+make test           # workspace tests
+make fmt-check      # cargo fmt --all -- --check
+make lint           # cargo clippy --workspace --all-targets --locked -- -D warnings
+make parity         # cargo xtask parity check
+make ci-local       # fmt-check, lint, test, build, parity
+make run            # cargo run --release --bin cli
+make run-once       # cargo run --release --bin cli -- -once
+bash scripts/parity/ci.sh   # drift + parity JSON gate
 ```
 
 ## Known gaps
 
-- `Dockerfile` ships `rpa` and `token-refresh` only (no Chromium). Interactive auth CLIs stay host-side via `make build` / `make setup-auth`.
-- Full mode constructs a scheduler but does not call `Scheduler.SetNotifier`; verify intended scheduled-delivery wiring before changing this path.
-- Working tests use `httptest`, hand-written interface mocks, `t.TempDir`, `t.Setenv`, and injected filesystem/browser functions. WebAuthn coverage is mostly mocked, but named Chrome cases remain excluded by hooks/CI.
-- Read the nearest child `AGENTS.md` before editing a documented boundary; child guidance overrides this root file for its package.\n
+- `Dockerfile` ships `cli` and `token-refresh` only (no Chromium). Interactive auth CLIs stay host-side via `make build` / `make setup-auth`.
+- `cli -once` intentionally returns `runOnce not implemented`, matching the previous daemon surface.
+- `parity` reports `verified=0/343`: replaying a recorded site fixture requires an authorized session; conformance is offline proof only.
+- Tests use `wiremock`, in-memory SQLite, `t.TempDir`-style tempdirs, and injected browser/Telegram seams. Live Chrome/WebAuthn/Postgres paths are compiled and covered by offline tests; real browser auth requires Chrome 128+.
