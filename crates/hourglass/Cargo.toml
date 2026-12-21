@@ -1,0 +1,67 @@
+[package]
+name = "hourglass"
+version = "0.1.0"
+description = "Hourglass automation: daemon, CLI, authentication utilities, and parity mapping"
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+default-run = "hourglass"
+
+[lib]
+name = "hourglass"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hourglass"
+path = "src/bin/hourglass.rs"
+
+[[bin]]
+name = "cli"
+path = "src/bin/cli.rs"
+
+[[bin]]
+name = "save-tokens"
+path = "src/bin/save_tokens.rs"
+
+[[bin]]
+name = "token-refresh"
+path = "src/bin/token_refresh.rs"
+
+[[bin]]
+name = "setup-auth"
+path = "src/bin/setup_auth.rs"
+
+[dependencies]
+async-trait = "0.1"
+base64 = "0.22"
+chrono.workspace = true
+clap.workspace = true
+csv = "1"
+dotenvy = "0.15"
+futures-util = "0.3"
+percent-encoding = "2"
+p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
+regex.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "sqlite", "postgres", "chrono"] }
+subtle = "2"
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync", "process", "signal", "fs", "io-util"] }
+tokio-tungstenite = "0.29"
+tokio-util = "0.7"
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json", "ansi"] }
+ureq.workspace = true
+url = "2"
+
+[dev-dependencies]
+wiremock = "0.6"
+
+[lints]
+workspace = true

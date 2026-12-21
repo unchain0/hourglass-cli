@@ -1,0 +1,321 @@
+[welcome]
+description = "Mensagem de boas-vindas"
+other = "Bem-vindo ao Bot CLI Hourglass!"
+
+[welcome_instructions]
+description = "Instruções após boas-vindas"
+other = "Use /configure para escolher quais seções você deseja receber notificações.\nUse /status para ver suas preferências atuais.\nUse /help para ver todos os comandos disponíveis.\nUse /language para alterar o idioma do bot."
+
+[choose_sections]
+description = "Escolha seções para receber notificações"
+other = "Escolha as seções para receber notificações:"
+
+[your_preferences]
+description = "Preferências do usuário"
+other = """<b>Suas preferências:</b>
+
+<b>Notificações:</b>{{if eq .NotificationStatus "enabled"}} Ativado{{else}} Desativado{{end}}
+
+<b>Seções:</b>{{range .Sections}}
+- {{.Name}}: {{if eq .Status "enabled"}}✅ Ativado{{else}}❌ Desativado{{end}}{{end}}"""
+
+[notifications_enabled]
+description = "Notificações estão ativadas"
+other = "Notificações: Ativado"
+
+[notifications_disabled]
+description = "Notificações estão desativadas"
+other = "Notificações: Desativado"
+
+[no_sections_selected]
+description = "Nenhuma seção selecionada"
+other = "Nenhuma seção selecionada. Você não receberá notificações."
+
+[selected_sections]
+description = "Cabeçalho da lista de seções selecionadas"
+other = "Seções selecionadas:"
+
+[language_select]
+description = "Prompt de seleção de idioma"
+other = "Selecione seu idioma:"
+
+[language_changed]
+description = "Confirmação de mudança de idioma"
+other = "✅ Idioma alterado com sucesso!"
+
+[help_commands]
+description = "Lista de comandos disponíveis"
+other = "Comandos disponíveis:\n/start - Mensagem de boas-vindas\n/configure - Configurar seções de notificação\n/status - Ver preferências atuais\n/stats - Ver estatísticas do bot\n/whoami - Ver detalhes da sua conta\n/language - Alterar idioma\n/help - Mostrar esta mensagem\n/checknow - Verificação imediata\n/allow <chat_id> - Autorizar usuário (somente admin)\n/deny <chat_id> - Revogar acesso (somente admin)\n/users - Listar usuários autorizados (somente admin)"
+
+[admin_only]
+description = "Aviso de comando exclusivo do admin"
+other = "Somente o administrador configurado pode gerenciar usuários."
+
+[invalid_user_id]
+description = "Argumento de ID inválido"
+other = "Uso: /allow <chat_id> ou /deny <chat_id>. O Chat ID deve ser um inteiro positivo."
+
+[admin_always_authorized]
+description = "Aviso sobre autorização do administrador"
+other = "O administrador configurado está sempre autorizado."
+
+[user_allowed]
+description = "Confirmação de autorização"
+other = "O usuário {{.ChatID}} agora está autorizado."
+
+[user_denied]
+description = "Confirmação de remoção de autorização"
+other = "O usuário {{.ChatID}} não está mais autorizado."
+
+[authorized_users]
+description = "Lista de usuários autorizados"
+other = "Usuários autorizados: {{.Users}}"
+
+[user_management_error]
+description = "Erro no gerenciamento de usuários"
+other = "Não foi possível atualizar a autorização. Tente novamente."
+
+[rate_limit_exceeded]
+description = "Aviso de limite de taxa"
+other = "⚠️ Limite de taxa excedido. Aguarde um minuto antes de enviar mais comandos."
+
+[unauthorized]
+description = "Mensagem de usuário não autorizado"
+other = "Você não está autorizado a usar este comando. Entre em contato com o administrador."
+
+[not_authorized_receive]
+description = "Não autorizado a receber notificações"
+other = "Você pode interagir com o bot, mas você não está autorizado a receber notificações. Para receber notificações de rejeições, entre em contato com o administrador e solicite que seu Chat ID seja adicionado à lista branca.\n\nSeu Chat ID: <code>{{.ChatID}}</code>"
+
+[configure_error]
+description = "Erro ao carregar preferências"
+other = "Erro ao carregar preferências. Tente novamente."
+
+[unauthorized_config]
+description = "Tentativa de configuração não autorizada"
+other = "Você não está autorizado a usar este comando. Entre em contato com o administrador."
+
+[preferences_saved]
+description = "Confirmação de preferências salvas"
+other = "Preferências salvas!"
+
+[check_now_requested]
+description = "Solicitação de verificação imediata"
+other = "Verificação imediata solicitada. Processando..."
+
+[check_now_unavailable]
+description = "Verificação manual indisponível"
+other = "Verificação manual não disponível no modo bot. Use o modo agendador."
+
+[verification_error]
+description = "Erro durante verificação"
+other = "Erro na verificação: {{.Error}}"
+
+[no_rejections_configured]
+description = "Nenhuma rejeição nas seções configuradas"
+other = "Você não tem nenhuma seção configurada para monitoramento."
+
+[no_rejections_found]
+description = "Sucesso sem rejeições encontradas"
+other = "✅ Nenhuma rejeição encontrada nas seções configuradas."
+
+[rejections_detected_header]
+description = "Cabeçalho de rejeições detectadas"
+other = "❌ Rejeições Detectadas no Hourglass"
+
+[assignments_rejected_count]
+description = "Quantidade de atribuições rejeitadas"
+other = "{{.Count}} atribuições rejeitadas:"
+
+[rejection_number]
+description = "Índice de rejeição"
+other = "Rejeição #{{.Index}}:"
+
+[who_label]
+description = "Rótulo do campo Nome"
+other = "Nome:"
+
+[section_label]
+description = "Rótulo do campo Área"
+other = "Área:"
+
+[assignment_label]
+description = "Rótulo do campo Atribuição"
+other = "Atribuição:"
+
+[date_label]
+description = "Rótulo do campo Data"
+other = "Data:"
+
+[language_english]
+description = "English language option"
+other = "English"
+
+[language_portuguese]
+description = "Portuguese language option"
+other = "Português"
+
+[language_spanish]
+description = "Spanish language option"
+other = "Español"
+
+[language_french]
+description = "French language option"
+other = "Français"
+
+[cmd_start]
+description = "Mensagem de boas-vindas"
+other = "Mensagem de boas-vindas"
+
+[cmd_configure]
+description = "Configurar seções de notificação"
+other = "Configurar seções de notificação"
+
+[cmd_status]
+description = "Ver preferências atuais"
+other = "Ver preferências atuais"
+
+[cmd_stats]
+description = "Ver estatísticas do bot"
+other = "Ver estatísticas do bot"
+
+[cmd_whoami]
+description = "Ver detalhes da sua conta"
+other = "Ver detalhes da sua conta"
+
+[cmd_language]
+description = "Alterar idioma"
+other = "Alterar idioma"
+
+[cmd_help]
+description = "Mostrar comandos disponíveis"
+other = "Mostrar comandos disponíveis"
+
+[cmd_checknow]
+description = "Verificação imediata"
+other = "Verificação imediata"
+
+[cmd_allow]
+description = "Autorizar usuário (somente admin)"
+other = "Autorizar usuário (somente admin)"
+
+[cmd_deny]
+description = "Revogar acesso (somente admin)"
+other = "Revogar acesso (somente admin)"
+
+[cmd_users]
+description = "Listar usuários autorizados (somente admin)"
+other = "Listar usuários autorizados (somente admin)"
+
+[invalid_language]
+description = "Invalid language callback"
+other = "Essa seleção de idioma não é mais válida."
+
+[welcome_unauthorized]
+description = "Welcome message for unauthorized users"
+other = "🤖 <b>Bem-vindo ao Bot CLI Hourglass!</b>\n\nVocê pode interagir com o bot, mas <b>você não está autorizado a receber notificações</b>.\n\n📧 Para receber notificações de rejeições, entre em contato com o administrador e solicite que seu Chat ID seja adicionado à lista branca.\n\nSeu Chat ID: <code>{{.ChatID}}</code>"
+
+[btn_save]
+description = "Save button label"
+other = "Salvar"
+
+[btn_cancel]
+description = "Cancel button label"
+other = "Cancelar"
+
+[configuration_cancelled]
+description = "Configuration cancelled message"
+other = "❌ Configuração cancelada."
+
+[stats_overview]
+description = "Visão geral das estatísticas do bot"
+other = "📊 <b>Estatísticas do bot</b>\n\n👥 <b>Total de usuários:</b> {{.TotalUsers}}\n✅ <b>Total de verificações:</b> {{.TotalChecks}}\n❌ <b>Rejeições encontradas hoje:</b> {{.RejectionsToday}}"
+
+[whoami_info]
+description = "Detalhes da conta do usuário atual"
+other = "👤 <b>Detalhes da sua conta</b>\n\n🆔 <b>Chat ID:</b> <code>{{.ChatID}}</code>\n🔐 <b>Autorizado:</b> {{.Authorized}}\n🌐 <b>Idioma:</b> {{.Language}}\n📋 <b>Seções configuradas:</b> {{.Sections}}"
+
+[whoami_no_sections]
+description = "Sem seções configuradas para whoami"
+other = "Nenhuma seção configurada"
+
+[status_yes]
+description = "Status afirmativo"
+other = "Sim"
+
+[status_no]
+description = "Status negativo"
+other = "Não"
+
+[rejections_detected]
+description = "Main rejections notification message"
+other = "<b>❌ Rejeições Detectadas no Hourglass</b>\n\n<b>{{.Count}}</b> atribuições rejeitadas:\n\n{{range .Rejections}}<b>Rejeição #{{.Number}}:</b>\n👤 <b>Nome:</b> {{.Who}}\n📋 <b>Área:</b> {{.Section}}\n📝 <b>Atribuição:</b> {{.What}}\n📅 <b>Data:</b> {{.When}}\n\n{{end}}"
+
+[section_partes_mecanicas]
+description = "Mechanical Parts section"
+other = "Partes Mecânicas"
+
+[section_campo]
+description = "Field section"
+other = "Ministério de Campo"
+
+[section_testemunho_publico]
+description = "Public Witnessing section"
+other = "Testemunho Público"
+
+[section_reuniao_meio_semana]
+description = "Midweek Meeting section"
+other = "Reunião Meio de Semana"
+
+# Assignment types (Atribuições)
+[assignment_audio_video_indicators]
+description = "Audio/Video & Indicators assignment"
+other = "Áudio/Vídeo e Indicadores"
+
+[assignment_video]
+description = "Video assignment"
+other = "Vídeo"
+
+[assignment_console]
+description = "Console assignment"
+other = "Console"
+
+[assignment_microphone]
+description = "Microphone assignment"
+other = "Microfone"
+
+[assignment_attendant]
+description = "Attendant assignment"
+other = "Atendente"
+
+[assignment_public_witnessing]
+description = "Public Witnessing assignment"
+other = "Testemunho Público"
+
+[assignment_field_ministry_meeting]
+description = "Field Ministry Meeting assignment"
+other = "Reunião de Ministério de Campo"
+
+[assignment_bible_reading]
+description = "Bible Reading assignment"
+other = "Leitura da Bíblia"
+
+[assignment_speaker_chairman]
+description = "Speaker/Chairman assignment"
+other = "Orador/Presidente"
+
+[assignment_student]
+description = "Student assignment"
+other = "Estudante"
+
+[assignment_assistant]
+description = "Assistant assignment"
+other = "Ajudante"
+
+[assignment_special_assignment]
+description = "Special Assignment assignment"
+other = "Designação Especial"
+
+[assignment_other_assignment]
+description = "Other Assignment assignment"
+other = "Outra Designação"

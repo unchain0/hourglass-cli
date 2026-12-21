@@ -1,0 +1,84 @@
+[workspace]
+resolver = "3"
+members = ["crates/hourglass", "xtask"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.85"
+license-file = "LICENSE"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+restriction = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+
+# Deliberate exceptions for lints that are mutually exclusive with other
+# enabled groups or encode policies incompatible with this std/CLI/test
+# codebase. Everything else is fixed in code; narrow exceptions use
+# #[expect(..., reason = "...")] next to the affected item.
+absolute_paths = "allow"
+arbitrary_source_item_ordering = "allow"
+arithmetic_side_effects = "allow"
+blanket_clippy_restriction_lints = "allow"
+default_numeric_fallback = "allow"
+definition_in_module_root = "allow"
+else_if_without_else = "allow"
+exhaustive_enums = "allow"
+exhaustive_structs = "allow"
+implicit_return = "allow"
+indexing_slicing = "allow"
+inline_modules = "allow"
+let_underscore_must_use = "allow"
+let_underscore_untyped = "allow"
+min_ident_chars = "allow"
+missing_docs_in_private_items = "allow"
+missing_inline_in_public_items = "allow"
+mod_module_files = "allow"
+non_ascii_literal = "allow"
+pattern_type_mismatch = "allow"
+print_stderr = "allow"
+print_stdout = "allow"
+pub_use = "allow"
+question_mark_used = "allow"
+same_name_method = "allow"
+shadow_reuse = "allow"
+shadow_same = "allow"
+shadow_unrelated = "allow"
+single_call_fn = "allow"
+std_instead_of_alloc = "allow"
+std_instead_of_core = "allow"
+str_to_string = "allow"
+string_slice = "allow"
+tests_outside_test_module = "allow"
+unseparated_literal_suffix = "allow"
+
+# Pedantic documentation, module naming and size thresholds.
+cognitive_complexity = "allow"
+implicit_hasher = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+too_many_lines = "allow"
+
+# Cargo metadata is managed externally; duplicate transitive versions are out of scope.
+multiple_crate_versions = "allow"
+
+[workspace.dependencies]
+chrono = { version = "0.4", features = ["serde", "clock"] }
+clap = { version = "4.5", features = ["derive", "env"] }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+ureq = { version = "2", default-features = false, features = ["tls", "json"] }

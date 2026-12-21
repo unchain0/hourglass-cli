@@ -1,0 +1,320 @@
+[welcome]
+description = "Welcome message"
+other = "Welcome to Hourglass CLI Bot!"
+
+[welcome_instructions]
+description = "Instructions after welcome"
+other = "Use /configure to choose which sections you want to receive notifications for.\nUse /status to view your current preferences.\nUse /help to see all available commands.\nUse /language to change the bot language."
+
+[choose_sections]
+description = "Choose sections to receive notifications"
+other = "Choose sections to receive notifications for:"
+
+[your_preferences]
+description = "User's current preferences"
+other = """<b>Your preferences:</b>
+
+<b>Notifications:</b>{{if eq .NotificationStatus "enabled"}} Enabled{{else}} Disabled{{end}}
+
+<b>Sections:</b>{{range .Sections}}
+- {{.Name}}: {{if eq .Status "enabled"}}✅ Enabled{{else}}❌ Disabled{{end}}{{end}}"""
+
+[notifications_enabled]
+description = "Notifications are enabled"
+other = "Notifications: Enabled"
+
+[notifications_disabled]
+description = "Notifications are disabled"
+other = "Notifications: Disabled"
+
+[no_sections_selected]
+description = "No sections selected message"
+other = "No sections selected. You will not receive notifications."
+
+[selected_sections]
+description = "Header for selected sections list"
+other = "Selected sections:"
+
+[language_select]
+description = "Language selection prompt"
+other = "Select your language:"
+
+[language_changed]
+description = "Language change confirmation"
+other = "✅ Language changed successfully!"
+
+[help_commands]
+description = "Available commands list"
+other = "Available commands:\n/start - Welcome message\n/configure - Configure notification sections\n/status - View current preferences\n/stats - View bot statistics\n/whoami - View your account details\n/language - Change language\n/help - Show this message\n/checknow - Immediate check\n/allow <chat_id> - Authorize a user (admin only)\n/deny <chat_id> - Revoke a user's access (admin only)\n/users - List authorized users (admin only)"
+
+[admin_only]
+description = "Admin-only command warning"
+other = "Only the configured administrator can manage users."
+
+[invalid_user_id]
+description = "Invalid user ID argument"
+other = "Usage: /allow <chat_id> or /deny <chat_id>. The Chat ID must be a positive integer."
+
+[admin_always_authorized]
+description = "Administrator authorization warning"
+other = "The configured administrator is always authorized."
+
+[user_allowed]
+description = "User authorization confirmation"
+other = "User {{.ChatID}} is now authorized."
+
+[user_denied]
+description = "User authorization removal confirmation"
+other = "User {{.ChatID}} is no longer authorized."
+
+[authorized_users]
+description = "Authorized users list"
+other = "Authorized users: {{.Users}}"
+
+[user_management_error]
+description = "User management error"
+other = "Unable to update the user authorization. Please try again."
+
+[rate_limit_exceeded]
+description = "Rate limit warning"
+other = "⚠️ Rate limit exceeded. Please wait a minute before sending more commands."
+
+[unauthorized]
+description = "Unauthorized user message"
+other = "You are not authorized to use this command. Contact the administrator."
+
+[not_authorized_receive]
+description = "Not authorized to receive notifications"
+other = "You can interact with the bot, but you are not authorized to receive notifications. To receive rejection notifications, contact the administrator and request that your Chat ID be added to the whitelist.\n\nYour Chat ID: <code>{{.ChatID}}</code>"
+
+[configure_error]
+description = "Error loading preferences"
+other = "Error loading preferences. Please try again."
+
+[unauthorized_config]
+description = "Unauthorized configuration attempt"
+other = "You are not authorized to use this command. Contact the administrator."
+
+[preferences_saved]
+description = "Preferences saved confirmation"
+other = "Preferences saved!"
+
+[check_now_requested]
+description = "Check now trigger"
+other = "Immediate check requested. Processing..."
+
+[check_now_unavailable]
+description = "Check now unavailable"
+other = "Manual check not available in bot mode. Use scheduler mode."
+
+[verification_error]
+description = "Verification error"
+other = "Error during verification: {{.Error}}"
+
+[no_rejections_configured]
+description = "No rejections in configured sections"
+other = "You don't have any section configured for monitoring."
+
+[no_rejections_found]
+description = "No rejections found success"
+other = "✅ No rejections found in configured sections."
+
+[rejections_detected_header]
+description = "Rejections detected header"
+other = "❌ Rejections Detected in Hourglass"
+
+[assignments_rejected_count]
+description = "Number of assignments rejected"
+other = "{{.Count}} assignments rejected:"
+
+[rejection_number]
+description = "Rejection index"
+other = "Rejection #{{.Index}}:"
+
+[who_label]
+description = "Who field label"
+other = "Who:"
+
+[section_label]
+description = "Section field label"
+other = "Section:"
+
+[assignment_label]
+description = "Assignment field label"
+other = "Assignment:"
+
+[date_label]
+description = "Date field label"
+other = "Date:"
+
+[language_english]
+description = "English language option"
+other = "English"
+
+[language_portuguese]
+description = "Portuguese language option"
+other = "Português"
+
+[language_spanish]
+description = "Spanish language option"
+other = "Español"
+
+[language_french]
+description = "French language option"
+other = "Français"
+
+[cmd_start]
+description = "Welcome message"
+other = "Welcome message"
+
+[cmd_configure]
+description = "Configure notification sections"
+other = "Configure notification sections"
+
+[cmd_status]
+description = "View current preferences"
+other = "View current preferences"
+
+[cmd_stats]
+description = "View bot statistics"
+other = "View bot statistics"
+
+[cmd_whoami]
+description = "View your account details"
+other = "View your account details"
+
+[cmd_language]
+description = "Change language"
+other = "Change language"
+
+[cmd_help]
+description = "Show available commands"
+other = "Show available commands"
+
+[cmd_checknow]
+description = "Immediate check"
+other = "Immediate check"
+
+[cmd_allow]
+description = "Authorize a user (admin only)"
+other = "Authorize a user (admin only)"
+
+[cmd_deny]
+description = "Revoke a user's access (admin only)"
+other = "Revoke a user's access (admin only)"
+
+[cmd_users]
+description = "List authorized users (admin only)"
+other = "List authorized users (admin only)"
+
+[invalid_language]
+description = "Invalid language callback"
+other = "That language selection is no longer valid."
+
+[welcome_unauthorized]
+description = "Welcome message for unauthorized users"
+other = "🤖 <b>Welcome to Hourglass CLI Bot!</b>\n\nYou can interact with the bot, but <b>you are not authorized to receive notifications</b>.\n\n📧 To receive rejection notifications, contact the administrator and request that your Chat ID be added to the whitelist.\n\nYour Chat ID: <code>{{.ChatID}}</code>"
+
+[btn_save]
+description = "Save button label"
+other = "Save"
+
+[btn_cancel]
+description = "Cancel button label"
+other = "Cancel"
+
+[configuration_cancelled]
+description = "Configuration cancelled message"
+other = "❌ Configuration cancelled."
+
+[stats_overview]
+description = "Bot statistics overview"
+other = "📊 <b>Bot statistics</b>\n\n👥 <b>Total users:</b> {{.TotalUsers}}\n✅ <b>Total checks:</b> {{.TotalChecks}}\n❌ <b>Rejections found today:</b> {{.RejectionsToday}}"
+
+[whoami_info]
+description = "Current user account details"
+other = "👤 <b>Your account details</b>\n\n🆔 <b>Chat ID:</b> <code>{{.ChatID}}</code>\n🔐 <b>Authorized:</b> {{.Authorized}}\n🌐 <b>Language:</b> {{.Language}}\n📋 <b>Configured sections:</b> {{.Sections}}"
+
+[whoami_no_sections]
+description = "No configured sections for whoami"
+other = "No sections configured"
+
+[status_yes]
+description = "Affirmative status"
+other = "Yes"
+
+[status_no]
+description = "Negative status"
+other = "No"
+
+[rejections_detected]
+description = "Main rejections notification message"
+other = "<b>❌ Rejections Detected in Hourglass</b>\n\n<b>{{.Count}}</b> assignments rejected:\n\n{{range .Rejections}}<b>Rejection #{{.Number}}:</b>\n👤 <b>Who:</b> {{.Who}}\n📋 <b>Section:</b> {{.Section}}\n📝 <b>Assignment:</b> {{.What}}\n📅 <b>Date:</b> {{.When}}\n\n{{end}}"
+
+[section_partes_mecanicas]
+description = "Mechanical Parts section"
+other = "Mechanical Parts"
+
+[section_campo]
+description = "Field section"
+other = "Field"
+
+[section_testemunho_publico]
+description = "Public Witnessing section"
+other = "Public Witnessing"
+
+[section_reuniao_meio_semana]
+description = "Midweek Meeting section"
+other = "Midweek Meeting"
+
+[assignment_audio_video_indicators]
+description = "Audio/Video & Indicators assignment"
+other = "Audio/Video & Indicators"
+
+[assignment_video]
+description = "Video assignment"
+other = "Video"
+
+[assignment_console]
+description = "Console assignment"
+other = "Console"
+
+[assignment_microphone]
+description = "Microphone assignment"
+other = "Microphone"
+
+[assignment_attendant]
+description = "Attendant assignment"
+other = "Attendant"
+
+[assignment_public_witnessing]
+description = "Public Witnessing assignment"
+other = "Public Witnessing"
+
+[assignment_field_ministry_meeting]
+description = "Field Ministry Meeting assignment"
+other = "Field Ministry Meeting"
+
+[assignment_bible_reading]
+description = "Bible Reading assignment"
+other = "Bible Reading"
+
+[assignment_speaker_chairman]
+description = "Speaker/Chairman assignment"
+other = "Speaker/Chairman"
+
+[assignment_student]
+description = "Student assignment"
+other = "Student"
+
+[assignment_assistant]
+description = "Assistant assignment"
+other = "Assistant"
+
+[assignment_special_assignment]
+description = "Special Assignment assignment"
+other = "Special Assignment"
+
+[assignment_other_assignment]
+description = "Other Assignment assignment"
+other = "Other Assignment"
