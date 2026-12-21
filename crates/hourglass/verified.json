@@ -1,0 +1,8 @@
+{
+  "meta": {
+    "method": "replay of recorded site responses",
+    "rule": "an id counts only when fixtures/<id>.json exists and its test passes",
+    "updated_at": "2026-12-10"
+  },
+  "endpoints": []
+}
