@@ -1,92 +1,44 @@
-# Binaries
-/rpa
+# Binaries built at repository root
+/cli
 /hourglass
-/generate-key
 /save-tokens
 /setup-auth
 /token-refresh
-*.exe
-*.dll
-*.so
-*.dylib
 
-# Test binary, built with `go test -c`
-*.test
+# Rust build output
+/target/
 
-# Output of the go coverage tool
-*.out
+# Reports and coverage
+/parity.json
 coverage.out
 coverage.html
-
-# Dependency directories
-vendor/
-
-# Go workspace file
-go.work
+*.profraw
 
 # Environment files
 .env
 .env.local
 .env.*.local
 
-# Database files (local SQLite - use Docker volume in production)
+# Local databases
 data/
 *.db
+*.db-*
 *.sqlite
 *.sqlite3
 
-# Cookie and session files
+# Authentication state and local captures
+.hourglass-cli/
 cookies.json
-*.json
-!*.example.json
-!package.json
-!tsconfig.json
-
-# WebAuthn credentials directory
-.hourglass-rpa/
-
-# Output directories
-outputs/
-build/
-dist/
-
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Logs
-*.log
-
-# Temporary files
-tmp/
-temp/
-*.tmp
-
-# Sisyphus/Agent artifacts
-.sisyphus/
-.playwright-mcp/
-
-# Local authentication capture
 hourglass-login-requests.txt
 
-# Documentation (keep only README.md)
-HOOKS.md
-SECURITY.md
-docs/
-/evidence/
-!docs/carrinho-modelo.csv
-!rust/crates/hourglass/verified.json
-!parity/endpoints.json
-!parity/contracts.json
+# Logs and temporary files
+*.log
+*.tmp
+*.swp
+*~
 
-# parity scan cache (chunks, source maps, recovered modules)
-/parity/.cache/
-/rust/parity/.cache/
-/rust/parity.json
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

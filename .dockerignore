@@ -1,5 +1,6 @@
 .git
 .github
+target
 .playwright-mcp
 .debug-journal.md
 .env
@@ -10,9 +11,7 @@ coverage.html
 *.db
 *.db-*
 *.log
-rpa
-save-tokens
-token-refresh
-setup-auth
-hourglass
+*.tmp
 hourglass-login-requests.txt
+parity.json
+.hourglass-cli

@@ -13,56 +13,55 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GOTOOLCHAIN: auto
-  GO_VERSION: "1.26.9"
-  GOLANGCI_VERSION: "v2.1.6"
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
 
 jobs:
-  lint:
-    name: Lint
+  quality:
+    name: Rust quality
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          go-version: ${{ env.GO_VERSION }}
-      - name: golangci-lint
-        run: |
-          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${{ env.GOLANGCI_VERSION }}
-          golangci-lint run --timeout 5m --config .golangci.yml
-
-  types:
-    name: Vet
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
         with:
-          go-version: ${{ env.GO_VERSION }}
-      - run: go vet ./...
+          workspaces: .
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo build --workspace --all-targets --locked
 
   test:
-    name: Test
+    name: Rust tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@nextest
+      - uses: Swatinem/rust-cache@v2
         with:
-          go-version: ${{ env.GO_VERSION }}
-      - run: go test -race -coverprofile=coverage.out ./...
-      - run: bash scripts/check-coverage.sh coverage.out 70
+          workspaces: .
+      - run: cargo nextest run --workspace --no-fail-fast
 
-  audit:
-    name: Audit
+  parity:
+    name: Generated parity
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
         with:
-          go-version: ${{ env.GO_VERSION }}
-      - run: go mod verify
-
+          workspaces: .
+      - name: Generator drift and parity gate
+        run: bash scripts/parity/ci.sh
+      - name: Upload parity report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hourglass-parity
+          path: parity.json
+          if-no-files-found: ignore

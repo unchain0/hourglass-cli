@@ -1,13 +1,12 @@
 # lefthook.yml
-# Git hooks configuration for Go projects
-# Install: go install github.com/evilmartians/lefthook@latest
+# Git hooks configuration (Rust workspace)
 # Setup: lefthook install
 
 commit-msg:
   commands:
     message:
       run: |
-        env GOTOOLCHAIN=auto bash -c '
+        bash -c '
           # Conventional Commits validation
           PATTERN="^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\(.+\))?!?: .{1,100}$"
           if ! [[ $(cat {1}) =~ $PATTERN ]]; then
@@ -26,65 +25,18 @@ pre-commit:
   parallel: true
   commands:
     format-check:
-      glob: "*.go"
-      run: |
-        env GOTOOLCHAIN=auto bash -c '
-          UNFORMATTED=$(gofmt -l {staged_files})
-          if [ -n "$UNFORMATTED" ]; then
-            echo "ERROR: The following files are not formatted:"
-            echo "$UNFORMATTED"
-            echo "Run \"make fmt\" to fix"
-            exit 1
-          fi
-        '
-    vet:
-      glob: "*.go"
-      run: env GOTOOLCHAIN=auto go vet ./...
-    lint:
-      glob: "*.go"
-      run: env GOTOOLCHAIN=auto golangci-lint run --new-from-rev HEAD --timeout=2m
-    tidy:
-      glob: "*.go"
-      run: |
-        env GOTOOLCHAIN=auto bash -c '
-          go mod tidy
-          go mod verify
-          if [ -n "$(git diff --name-only go.mod go.sum)" ]; then
-            echo "ERROR: go.mod or go.sum changed after tidy"
-            echo "Run \"make tidy\" and stage the changes"
-            exit 1
-          fi
-        '
+      glob: "*.rs"
+      run: cargo fmt --all -- --check
+    clippy:
+      glob: "*.rs"
+      run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
 pre-push:
   parallel: false
   commands:
     test:
-      run: |
-        env GOTOOLCHAIN=auto bash -c '
-          make test
-        '
+      run: cargo test --workspace --locked
     build:
-      run: |
-        env GOTOOLCHAIN=auto bash -c '
-          echo "Building all binaries..."
-          go build -o /dev/null ./cmd/rpa
-          go build -o /dev/null ./cmd/save-tokens
-          go build -o /dev/null ./cmd/token-refresh
-          go build -o /dev/null ./cmd/setup-auth
-        '
-    vulncheck:
-      run: |
-        env GOTOOLCHAIN=auto bash -c '
-          if ! command -v govulncheck >/dev/null 2>&1; then
-            echo "WARNING: govulncheck not installed. Skipping vulnerability check."
-            echo "Install with: go install golang.org/x/vuln/cmd/govulncheck@latest"
-            exit 0
-          fi
-          govulncheck ./...
-        '
-    lint-full:
-      run: |
-        env GOTOOLCHAIN=auto bash -c '
-          golangci-lint run --timeout=5m ./...
-        '
+      run: cargo build --workspace --all-targets --locked
+    parity:
+      run: bash scripts/parity/ci.sh

@@ -30,19 +30,9 @@ Chunks: 34 · modules: 2673 · `src/api` modules: 41 · mode: network
 |---|---|---|
 | covered | 343 | 100.0% |
 
-Covered by a generated CLI command: **343/343** (100.0%). Missing command: 0. Unresolved path: 0. Go symbols reused: 5 of 343. UI route with evidence: 254.
+Covered by a generated CLI command: **343/343** (100.0%). Missing command: 0. Unresolved path: 0. UI route with evidence: 254.
 
 Every covered endpoint is reachable as `hourglass <resource> <slug>` (`hourglass api <resource> <slug>` for resources without a named subcommand). Writes are dry-run until `--yes`.
-
-## Already covered by the Go tree
-
-| endpoint | method | path | Go symbol |
-|---|---|---|---|
-| hg-104 | GET | `/api/v0.2/fsreport/users` | `hourglass.Client.GetUsers` |
-| hg-126 | GET | `/api/v0.2/scheduling/av_attendant/{from}_{to}` | `hourglass.Client.GetAVAttendants` |
-| hg-127 | PUT | `/api/v0.2/scheduling/av_attendant/{id}` | `hourglass.Client.SaveAVAttendantAssignee` |
-| hg-174 | GET | `/api/v0.2/scheduling/mm/meeting/{from}_{to}` | `hourglass.Client.GetMeetings` |
-| hg-186 | GET | `/api/v0.2/scheduling/notifications/{from}_{to}/{type}` | `hourglass.Client.GetNotifications` |
 
 ## Routes without a direct API call
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI gate for the Rust CLI.
+# CI gate for the Rust workspace and generated parity registry.
 #
 # 1. offline drift: generated modules match parity/endpoints.json + contracts.json,
 #    the catalog keeps its measured shape, and every endpoint has a command;
@@ -12,14 +12,14 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-cd "$root/rust"
+cd "$root"
 
 cargo xtask parity check
 
 report="${PARITY_REPORT:-parity.json}"
 
 set +e
-cargo run -q -p hourglass -- parity --json >"$report"
+cargo run -q -p hourglass --bin hourglass -- parity --json >"$report"
 status=$?
 set -e
 

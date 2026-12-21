@@ -1,24 +1,14 @@
-# Hourglass Rejections RPA Makefile
-.PHONY: all build build-rpa build-save-tokens build-token-refresh build-setup-auth build-hourglass test clean lint fmt vet coverage coverage-check docker-build docker-run docker-compose-up docker-compose-down docker-auth-bootstrap help run run-once save-tokens token-refresh setup-auth copy-to-vps copy-to-vps-password
+# Hourglass automation Makefile (Rust)
 
-# Variables
-BINARY_NAME=rpa
-SAVE_TOKENS_NAME=save-tokens
-TOKEN_REFRESH_NAME=token-refresh
-SETUP_AUTH_NAME=setup-auth
-HOURGLASS_NAME=hourglass
-BUILD_DIR=.
-DOCKER_IMAGE=hourglass-rejections-rpa
+.PHONY: all build build-cli build-save-tokens build-token-refresh build-setup-auth build-hourglass test test-short clean lint fmt fmt-check parity ci ci-local help run run-once save-tokens token-refresh setup-auth copy-to-vps copy-to-vps-password docker-build docker-run docker-compose-up docker-compose-down docker-auth-bootstrap
+
+CARGO ?= cargo
+BUILD_DIR ?= target/release
+DOCKER_IMAGE=hourglass-rejections-cli
 APP_VERSION?=dev
 GIT_COMMIT?=$(shell git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
-GO=go
-GOFLAGS=-v
-# Ensure Go downloads the correct toolchain version from go.mod
-GOTOOLCHAIN?=auto
-export GOTOOLCHAIN
 
-# Default target
-all: clean lint test build
+all: clean fmt-check lint test build
 
 ## help: Show this help message
 help:
@@ -26,127 +16,89 @@ help:
 	@grep -E '^##' $(MAKEFILE_LIST) | sed 's/## //'
 
 ## build: Build all binaries
-build: build-rpa build-save-tokens build-token-refresh build-setup-auth build-hourglass
+build: build-cli build-save-tokens build-token-refresh build-setup-auth build-hourglass
 
-## build-rpa: Build the main rpa binary
-build-rpa:
-	@echo "Building $(BINARY_NAME)..."
-	$(GO) build $(GOFLAGS) -o $(BUILD_DIR)/$(BINARY_NAME) ./cmd/rpa
+## build-cli: Build the main cli binary
+build-cli:
+	@echo "Building cli..."
+	$(CARGO) build --release --locked --bin cli
 
 ## build-save-tokens: Build the save-tokens utility
 build-save-tokens:
-	@echo "Building $(SAVE_TOKENS_NAME)..."
-	$(GO) build $(GOFLAGS) -o $(BUILD_DIR)/$(SAVE_TOKENS_NAME) ./cmd/save-tokens
+	@echo "Building save-tokens..."
+	$(CARGO) build --release --locked --bin save-tokens
 
 ## build-token-refresh: Build the token-refresh utility
 build-token-refresh:
-	@echo "Building $(TOKEN_REFRESH_NAME)..."
-	$(GO) build $(GOFLAGS) -o $(BUILD_DIR)/$(TOKEN_REFRESH_NAME) ./cmd/token-refresh
+	@echo "Building token-refresh..."
+	$(CARGO) build --release --locked --bin token-refresh
 
 ## build-setup-auth: Build the setup-auth utility
 build-setup-auth:
-	@echo "Building $(SETUP_AUTH_NAME)..."
-	$(GO) build $(GOFLAGS) -o $(BUILD_DIR)/$(SETUP_AUTH_NAME) ./cmd/setup-auth
+	@echo "Building setup-auth..."
+	$(CARGO) build --release --locked --bin setup-auth
 
-## build-hourglass: Build the read-only hourglass CLI
+## build-hourglass: Build the hourglass CLI
 build-hourglass:
-	@echo "Building $(HOURGLASS_NAME)..."
-	$(GO) build $(GOFLAGS) -o $(BUILD_DIR)/$(HOURGLASS_NAME) ./cmd/hourglass
+	@echo "Building hourglass..."
+	$(CARGO) build --release --locked --bin hourglass
 
-## test: Run all tests
+## test: Run all workspace tests
 test:
 	@echo "Running tests..."
-	$(GO) test $(GOFLAGS) -race -timeout 8m -coverprofile=coverage.out ./...
-	$(MAKE) coverage-check
+	$(CARGO) test --workspace --locked
 
-## coverage-check: Require 100% statement coverage in every package
-coverage-check:
-	@bash scripts/check-coverage.sh coverage.out
-
-## test-short: Run tests without race detector (faster)
+## test-short: Run library and binary unit tests only
 test-short:
-	@echo "Running tests (short)..."
-	$(GO) test $(GOFLAGS) -short -timeout 5m ./...
+	@echo "Running unit tests (short)..."
+	$(CARGO) test --workspace --locked --lib --bins
 
-## coverage: Generate and display test coverage
-coverage: test
-	@echo "Generating coverage report..."
-	$(GO) tool cover -html=coverage.out -o coverage.html
-	$(GO) tool cover -func=coverage.out
-
-## coverage-total: Show total coverage percentage
-coverage-total: test
-	@$(GO) tool cover -func=coverage.out | grep total | awk '{print "Total coverage: " $$3}'
-
-## lint: Run golangci-lint
-lint:
-	@echo "Running linter..."
-	@if command -v golangci-lint >/dev/null 2>&1; then \
-		golangci-lint run --timeout=5m ./...; \
-	else \
-		echo "golangci-lint not installed. Run: make install-tools"; \
-		exit 1; \
-	fi
-
-## fmt: Format Go code
+## fmt: Format Rust code
 fmt:
-	@echo "Formatting code..."
-	$(GO) fmt ./...
+	$(CARGO) fmt --all
 
-## fmt-check: Check Go code formatting (CI-safe, does not modify files)
+## fmt-check: Check Rust formatting without modifying files
 fmt-check:
-	@echo "Checking code formatting..."
-	@UNFORMATTED=$$($(GO) fmt ./...); \
-	if [ -n "$$UNFORMATTED" ]; then \
-		echo "ERROR: The following files are not formatted:"; \
-		echo "$$UNFORMATTED"; \
-		echo "Run 'make fmt' to fix"; \
-		exit 1; \
-	fi; \
-	echo "All Go files are properly formatted"
+	$(CARGO) fmt --all -- --check
 
-## vet: Run go vet
-vet:
-	@echo "Running go vet..."
-	$(GO) vet ./...
+## lint: Run clippy on all targets
+lint:
+	$(CARGO) clippy --workspace --all-targets --locked -- -D warnings
 
-## tidy: Tidy and verify Go modules
-tidy:
-	@echo "Tidying modules..."
-	$(GO) mod tidy
-	$(GO) mod verify
+## parity: Verify generated API registry against the measured catalog
+parity:
+	$(CARGO) xtask parity check
+
+## ci: Run all CI checks
+ci: fmt-check lint test parity build
+
+## ci-local: Run CI checks locally
+ci-local: fmt-check lint test build parity
 
 ## clean: Clean build artifacts
 clean:
-	@echo "Cleaning..."
-	@rm -f $(BINARY_NAME) $(SAVE_TOKENS_NAME) $(TOKEN_REFRESH_NAME) $(SETUP_AUTH_NAME) $(HOURGLASS_NAME) register-webauthn
-	@rm -f coverage.out coverage.html
+	$(CARGO) clean
+	rm -f parity.json coverage.out coverage.html
 
-## run: Run the application (requires .env)
-run: build-rpa
-	@echo "Running $(BINARY_NAME)..."
-	./$(BINARY_NAME)
+## run: Run the daemon
+run:
+	$(CARGO) run --release --locked --bin cli
 
 ## run-once: Run once mode
-run-once: build-rpa
-	@echo "Running once mode..."
-	./$(BINARY_NAME) -once
+run-once:
+	$(CARGO) run --release --locked --bin cli -- -once
 
 ## save-tokens: Authenticate and save tokens for immediate/manual VPS use
-save-tokens: build-save-tokens
-	@echo "Running save-tokens..."
-	./$(SAVE_TOKENS_NAME)
+save-tokens:
+	$(CARGO) run --release --locked --bin save-tokens
 
 ## token-refresh: Try to refresh tokens automatically
-## Usage: make token-refresh
-token-refresh: build-token-refresh
-	@echo "Running token-refresh..."
-	./$(TOKEN_REFRESH_NAME)
+token-refresh:
+	$(CARGO) run --release --locked --bin token-refresh
 
 ## setup-auth: Provision tokens + WebAuthn credentials for automatic renewal
-setup-auth: build-setup-auth
-	@echo "Running setup-auth..."
-	./$(SETUP_AUTH_NAME)
+setup-auth:
+	$(CARGO) run --release --locked --bin setup-auth
 
 ## copy-to-vps: Copy tokens and WebAuthn credentials to a VPS using SSH keys
 ## Usage: make copy-to-vps VPS=user@your-vps.com
@@ -158,8 +110,8 @@ copy-to-vps:
 		exit 1; \
 	fi
 	@echo "Copying authentication files to $(VPS)..."
-	@ssh "$(VPS)" 'install -d -m 700 ~/.hourglass-rpa' && \
-		scp ~/.hourglass-rpa/auth-tokens.json ~/.hourglass-rpa/webauthn-credentials.json "$(VPS):~/.hourglass-rpa/" || \
+	@ssh "$(VPS)" 'install -d -m 700 ~/.hourglass-cli' && \
+		scp ~/.hourglass-cli/auth-tokens.json ~/.hourglass-cli/webauthn-credentials.json "$(VPS):~/.hourglass-cli/" || \
 		(echo "❌ copy failed!" && echo "For password auth, use: make copy-to-vps-password VPS=$(VPS)" && exit 1)
 
 ## copy-to-vps-password: Copy tokens to VPS with password (interactive)
@@ -184,8 +136,8 @@ copy-to-vps-password:
 	@echo "=== Copying to $(VPS) with password auth ==="
 	@echo "You will be prompted for your VPS password..."
 	@echo ""
-	@ssh "$(VPS)" 'install -d -m 700 ~/.hourglass-rpa'
-	@scp ~/.hourglass-rpa/auth-tokens.json ~/.hourglass-rpa/webauthn-credentials.json "$(VPS):~/.hourglass-rpa/"
+	@ssh "$(VPS)" 'install -d -m 700 ~/.hourglass-cli'
+	@scp ~/.hourglass-cli/auth-tokens.json ~/.hourglass-cli/webauthn-credentials.json "$(VPS):~/.hourglass-cli/"
 
 ## docker-build: Build Docker image
 docker-build:
@@ -204,36 +156,12 @@ docker-compose-up:
 
 ## docker-compose-down: Stop Docker Compose
 docker-compose-down:
-	@echo "Stopping Docker Compose..."
 	docker compose down
 
 ## docker-auth-bootstrap: Import locally generated authentication into the Compose volume
-## Usage: make docker-auth-bootstrap AUTH_SOURCE_DIR=$$HOME/.hourglass-rpa
+## Usage: make docker-auth-bootstrap AUTH_SOURCE_DIR=$$HOME/.hourglass-cli
 docker-auth-bootstrap:
 	@test -n "$(AUTH_SOURCE_DIR)" || (echo "AUTH_SOURCE_DIR is required" && exit 1)
 	AUTH_SOURCE_DIR="$(AUTH_SOURCE_DIR)" docker compose --profile bootstrap run --rm auth-bootstrap
-
-## vulncheck: Run govulncheck
-vulncheck:
-	@echo "Running vulnerability check..."
-	@if command -v govulncheck >/dev/null 2>&1; then \
-		govulncheck ./...; \
-	else \
-		echo "govulncheck not installed. Run: go install golang.org/x/vuln/cmd/govulncheck@latest"; \
-		exit 1; \
-	fi
-
-## ci: Run all CI checks (CI server order)
-ci: tidy fmt vet lint test coverage-total vulncheck
-
-## ci-local: Run all checks exactly like CI but optimized for local use (excludes slow webauthn tests)
-ci-local: tidy fmt-check vet lint test-short vulncheck build
-	@echo "✅ All local CI checks passed"
-
-## install-tools: Install required development tools (pinned to CI versions)
-install-tools:
-	@echo "Installing development tools..."
-	$(GO) install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.1.6
-	$(GO) install golang.org/x/vuln/cmd/govulncheck@latest
 
 .DEFAULT_GOAL := help
