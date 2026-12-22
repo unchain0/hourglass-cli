@@ -1,10 +1,10 @@
-# Hourglass automation Makefile (Rust)
+# hourglass-cli Makefile (Rust)
 
-.PHONY: all build build-cli build-save-tokens build-token-refresh build-setup-auth build-hourglass test test-short clean lint fmt fmt-check parity ci ci-local help run run-once save-tokens token-refresh setup-auth copy-to-vps copy-to-vps-password docker-build docker-run docker-compose-up docker-compose-down docker-auth-bootstrap
+.PHONY: all build build-save-tokens build-token-refresh build-setup-auth build-hourglass test test-short clean lint fmt fmt-check doc complexity coverage parity ci ci-local precommit hooks help save-tokens token-refresh setup-auth copy-to-vps copy-to-vps-password docker-build docker-run
 
 CARGO ?= cargo
 BUILD_DIR ?= target/release
-DOCKER_IMAGE=hourglass-rejections-cli
+DOCKER_IMAGE=hourglass-cli
 APP_VERSION?=dev
 GIT_COMMIT?=$(shell git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
 
@@ -16,12 +16,7 @@ help:
 	@grep -E '^##' $(MAKEFILE_LIST) | sed 's/## //'
 
 ## build: Build all binaries
-build: build-cli build-save-tokens build-token-refresh build-setup-auth build-hourglass
-
-## build-cli: Build the main cli binary
-build-cli:
-	@echo "Building cli..."
-	$(CARGO) build --release --locked --bin cli
+build: build-save-tokens build-token-refresh build-setup-auth build-hourglass
 
 ## build-save-tokens: Build the save-tokens utility
 build-save-tokens:
@@ -38,7 +33,7 @@ build-setup-auth:
 	@echo "Building setup-auth..."
 	$(CARGO) build --release --locked --bin setup-auth
 
-## build-hourglass: Build the hourglass CLI
+## build-hourglass: Build the hourglass binary
 build-hourglass:
 	@echo "Building hourglass..."
 	$(CARGO) build --release --locked --bin hourglass
@@ -65,28 +60,39 @@ fmt-check:
 lint:
 	$(CARGO) clippy --workspace --all-targets --locked -- -D warnings
 
+## doc: Build docs with warnings denied for all public and private items
+doc:
+	RUSTDOCFLAGS="-D warnings" $(CARGO) doc --workspace --no-deps --document-private-items
+
+## complexity: Check cyclomatic, cognitive and function-length limits
+complexity:
+	bash crates/xtask/complexity.sh
+
+## coverage: Run tests under LLVM coverage with 100 percent requirements
+coverage:
+	bash crates/xtask/coverage.sh
+
 ## parity: Verify generated API registry against the measured catalog
 parity:
 	$(CARGO) xtask parity check
 
+## precommit: Run all mandatory quality gates
+precommit: fmt-check lint doc complexity coverage parity
+
+## hooks: Install repository-managed git hooks
+hooks:
+	git config core.hooksPath .githooks
+
 ## ci: Run all CI checks
-ci: fmt-check lint test parity build
+ci: fmt-check lint doc complexity coverage parity build
 
 ## ci-local: Run CI checks locally
-ci-local: fmt-check lint test build parity
+ci-local: fmt-check lint doc complexity coverage build parity
 
 ## clean: Clean build artifacts
 clean:
 	$(CARGO) clean
 	rm -f parity.json coverage.out coverage.html
-
-## run: Run the daemon
-run:
-	$(CARGO) run --release --locked --bin cli
-
-## run-once: Run once mode
-run-once:
-	$(CARGO) run --release --locked --bin cli -- -once
 
 ## save-tokens: Authenticate and save tokens for immediate/manual VPS use
 save-tokens:
@@ -148,20 +154,5 @@ docker-build:
 docker-run:
 	@echo "Running Docker container..."
 	docker run --rm -it --env-file .env $(DOCKER_IMAGE):$(APP_VERSION)
-
-## docker-compose-up: Start with Docker Compose
-docker-compose-up:
-	@echo "Starting with Docker Compose..."
-	APP_VERSION=$(APP_VERSION) GIT_COMMIT=$(GIT_COMMIT) docker compose up -d --build
-
-## docker-compose-down: Stop Docker Compose
-docker-compose-down:
-	docker compose down
-
-## docker-auth-bootstrap: Import locally generated authentication into the Compose volume
-## Usage: make docker-auth-bootstrap AUTH_SOURCE_DIR=$$HOME/.hourglass-cli
-docker-auth-bootstrap:
-	@test -n "$(AUTH_SOURCE_DIR)" || (echo "AUTH_SOURCE_DIR is required" && exit 1)
-	AUTH_SOURCE_DIR="$(AUTH_SOURCE_DIR)" docker compose --profile bootstrap run --rm auth-bootstrap
 
 .DEFAULT_GOAL := help

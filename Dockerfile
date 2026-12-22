@@ -1,4 +1,4 @@
-FROM rust:1.85-alpine AS builder
+FROM rust:1.100.1-alpine AS builder
 
 RUN apk add --no-cache build-base
 
@@ -12,19 +12,17 @@ ENV APP_VERSION=${APP_VERSION} \
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
-COPY xtask ./xtask
-COPY parity ./parity
-RUN cargo build --release --locked --bin cli --bin token-refresh
+RUN cargo build --release --locked --bin hourglass --bin token-refresh
 
 FROM alpine:3.23@sha256:fd791d74b68913cbb027c6546007b3f0d3bc45125f797758156952bc2d6daf40
 
 ARG APP_VERSION=dev
 ARG VCS_REF=unknown
 
-LABEL org.opencontainers.image.title="Hourglass Rejections CLI" \
+LABEL org.opencontainers.image.title="hourglass-cli" \
       org.opencontainers.image.version="${APP_VERSION}" \
       org.opencontainers.image.revision="${VCS_REF}" \
-      org.opencontainers.image.source="https://github.com/unchain0/hourglass-rejections-cli"
+      org.opencontainers.image.source="https://github.com/unchain0/hourglass-cli"
 
 # No Chromium: headless renews via WebAuthn. Bootstrap is host-side setup-auth.
 RUN apk add --no-cache ca-certificates tzdata && \
@@ -35,7 +33,7 @@ RUN apk add --no-cache ca-certificates tzdata && \
     chown -R cli:cli /home/cli
 
 WORKDIR /app
-COPY --from=builder --chown=cli:cli /app/target/release/cli /app/target/release/token-refresh ./
+COPY --from=builder --chown=cli:cli /app/target/release/hourglass /app/target/release/token-refresh ./
 
 USER cli
 ENV TZ=America/Sao_Paulo \
@@ -43,6 +41,4 @@ ENV TZ=America/Sao_Paulo \
     WEBAUTHN_TOKENS_PATH=/home/cli/.hourglass-cli/auth-tokens.json
 
 VOLUME ["/home/cli/.hourglass-cli"]
-HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=5 \
-    CMD test "$(cat /proc/1/comm)" = "cli"
-ENTRYPOINT ["./cli"]
+ENTRYPOINT ["./hourglass"]

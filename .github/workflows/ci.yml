@@ -31,7 +31,23 @@ jobs:
           workspaces: .
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items
+      - run: cargo install rust-code-analysis-cli --locked
+      - run: bash crates/xtask/complexity.sh
       - run: cargo build --workspace --all-targets --locked
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@cargo-llvm-cov
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: .
+      - run: bash crates/xtask/coverage.sh
 
   test:
     name: Rust tests
@@ -57,7 +73,7 @@ jobs:
         with:
           workspaces: .
       - name: Generator drift and parity gate
-        run: bash scripts/parity/ci.sh
+        run: bash crates/xtask/ci.sh
       - name: Upload parity report
         if: always()
         uses: actions/upload-artifact@v4

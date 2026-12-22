@@ -1,8 +1,6 @@
 .git
 .github
 target
-.playwright-mcp
-.debug-journal.md
 .env
 .env.*
 !.env.example
