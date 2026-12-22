@@ -4,6 +4,8 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 
+export CARGO_INCREMENTAL=0
+
 if ! command -v cargo-llvm-cov >/dev/null 2>&1; then
   echo "cargo-llvm-cov is required; install with: cargo install cargo-llvm-cov --locked" >&2
   exit 1
@@ -16,7 +18,7 @@ cargo llvm-cov \
   --workspace \
   --all-targets \
   --locked \
-  --ignore-filename-regex '(/\.cargo/|/kache/|/registry/|/target/)' \
+  --ignore-filename-regex '(/\.cargo/|/kache/|/registry/|/target/|/rustc/|/\.rustup/|/tests/|/examples/|/benches/|/tests\.rs$|[0-9a-zA-Z_-]+[_-]tests\.rs$)' \
   --lcov \
   --output-path "$report" >/dev/null
 

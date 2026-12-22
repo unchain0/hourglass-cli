@@ -20,7 +20,7 @@ cargo xtask parity check
 report="${PARITY_REPORT:-parity.json}"
 
 set +e
-cargo run -q -p hourglass --bin hourglass -- parity --json >"$report"
+cargo run -q --locked -p hourglass --bin hourglass -- parity --json >"$report"
 status=$?
 set -e
 
