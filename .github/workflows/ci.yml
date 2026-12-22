@@ -19,12 +19,13 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
-  lint:
-    name: Lint
+  ci:
+    name: CI
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -35,14 +36,23 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: .
-          shared-key: quality
-          add-job-id-key: false
+          shared-key: ci
           save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov,nextest
+          fallback: none
 
       - name: Install complexity analyzer
         run: |
           if ! command -v rust-code-analysis-cli >/dev/null 2>&1; then
-            cargo install rust-code-analysis-cli --locked --quiet
+            install_dir="$RUNNER_TEMP/bin"
+            mkdir -p "$install_dir"
+            curl --fail --silent --show-error --location --retry 3 \
+              https://github.com/mozilla/rust-code-analysis/releases/download/v0.0.25/rust-code-analysis-linux-cli-x86_64.tar.gz \
+              | tar -xz -C "$install_dir"
+            echo "$install_dir" >> "$GITHUB_PATH"
           fi
 
       - name: Check complexity
@@ -56,53 +66,12 @@ jobs:
           RUSTDOCFLAGS: -D warnings
         run: cargo doc --workspace --no-deps --document-private-items
 
-  audit:
-    name: Audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: taiki-e/install-action@cargo-llvm-cov
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: .
-          shared-key: coverage
-          add-job-id-key: false
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: bash crates/xtask/coverage.sh
+      - name: Coverage and tests
+        run: bash crates/xtask/coverage.sh
 
-  test:
-    name: Test
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: taiki-e/install-action@nextest
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: .
-          shared-key: build
-          add-job-id-key: false
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo nextest run --workspace --locked --no-fail-fast
-
-  vet:
-    name: Vet
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: .
-          shared-key: build
-          add-job-id-key: false
-          save-if: ${{ false }}
       - name: Generator drift and parity gate
         run: bash crates/xtask/ci.sh
+
       - name: Upload parity report
         if: always()
         uses: actions/upload-artifact@v4

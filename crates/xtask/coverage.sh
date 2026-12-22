@@ -14,7 +14,12 @@ fi
 report="$(mktemp)"
 trap 'rm -f "$report"' EXIT
 
-cargo llvm-cov \
+runner=()
+if command -v cargo-nextest >/dev/null 2>&1; then
+  runner=(nextest)
+fi
+
+cargo llvm-cov "${runner[@]}" \
   --workspace \
   --all-targets \
   --locked \
