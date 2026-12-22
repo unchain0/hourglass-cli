@@ -1,7 +1,7 @@
 [package]
 name = "hourglass"
 version = "0.1.0"
-description = "Hourglass automation: daemon, CLI, authentication utilities, and parity mapping"
+description = "hourglass-cli: CLI, authentication utilities, and parity mapping"
 edition.workspace = true
 rust-version.workspace = true
 license-file.workspace = true
@@ -15,10 +15,6 @@ path = "src/lib.rs"
 [[bin]]
 name = "hourglass"
 path = "src/bin/hourglass.rs"
-
-[[bin]]
-name = "cli"
-path = "src/bin/cli.rs"
 
 [[bin]]
 name = "save-tokens"
@@ -47,17 +43,14 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
-sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "sqlite", "postgres", "chrono"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "chrono"] }
 subtle = "2"
 tempfile = "3"
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync", "process", "signal", "fs", "io-util"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync", "process", "fs", "io-util"] }
 tokio-tungstenite = "0.29"
 tokio-util = "0.7"
-toml = "0.8"
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json", "ansi"] }
-ureq.workspace = true
 url = "2"
 
 [dev-dependencies]

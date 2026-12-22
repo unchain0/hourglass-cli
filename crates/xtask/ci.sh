@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # CI gate for the Rust workspace and generated parity registry.
 #
-# 1. offline drift: generated modules match parity/endpoints.json + contracts.json,
-#    the catalog keeps its measured shape, and every endpoint has a command;
+# 1. offline drift: generated modules match crates/hourglass/parity/endpoints.json
+#    + contracts.json, the catalog keeps its measured shape, and every endpoint
+#    has a command;
 # 2. the parity command's exit code must agree with its own conformant count.
 #
 # The gate is about the contract, not about counting names: an endpoint that is

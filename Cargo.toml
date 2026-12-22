@@ -1,15 +1,16 @@
 [workspace]
 resolver = "3"
-members = ["crates/hourglass", "xtask"]
+members = ["crates/hourglass", "crates/xtask"]
 
 [workspace.package]
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.100"
 license-file = "LICENSE"
 publish = false
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+missing_docs = "warn"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
@@ -42,7 +43,7 @@ inline_modules = "allow"
 let_underscore_must_use = "allow"
 let_underscore_untyped = "allow"
 min_ident_chars = "allow"
-missing_docs_in_private_items = "allow"
+missing_docs_in_private_items = "warn"
 missing_inline_in_public_items = "allow"
 mod_module_files = "allow"
 non_ascii_literal = "allow"
@@ -64,12 +65,12 @@ tests_outside_test_module = "allow"
 unseparated_literal_suffix = "allow"
 
 # Pedantic documentation, module naming and size thresholds.
-cognitive_complexity = "allow"
+cognitive_complexity = "warn"
 implicit_hasher = "allow"
 missing_errors_doc = "allow"
 missing_panics_doc = "allow"
 module_name_repetitions = "allow"
-too_many_lines = "allow"
+too_many_lines = "warn"
 
 # Cargo metadata is managed externally; duplicate transitive versions are out of scope.
 multiple_crate_versions = "allow"

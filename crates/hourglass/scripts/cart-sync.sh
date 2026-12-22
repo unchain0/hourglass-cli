@@ -3,11 +3,11 @@
 # a timer for this script. Usage: hourglass-cart-sync [file.xlsx]
 set -eu
 
-CLI="${HOURGLASS_CLI:-$HOME/.local/bin/hourglass-cli}"
-SHEET="${1:-${HOURGLASS_CART_SHEET:-$HOME/Documents/hourglass/programacao-carrinho-dezembro-2026.xlsx}}"
+CLI="${HOURGLASS_CLI:-$HOME/.local/bin/hourglass}"
+SHEET="${1:-${HOURGLASS_CART_SHEET:-$HOME/Documents/hourglass/schedule-cart-december-2026.xlsx}}"
 LOG="${HOURGLASS_CART_LOG:-$HOME/.local/state/hourglass-cart-sync.log}"
 
-[ -x "$CLI" ] || { echo "hourglass cli not found at $CLI" >&2; exit 1; }
+[ -x "$CLI" ] || { echo "hourglass binary not found at $CLI" >&2; exit 1; }
 [ -f "$SHEET" ] || { echo "spreadsheet not found: $SHEET" >&2; exit 1; }
 
 TOKENS_PATH="${TOKENS_PATH:-$HOME/.hourglass-cli/auth-tokens.json}"
