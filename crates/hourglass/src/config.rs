@@ -1,111 +1,97 @@
+//! Environment-file loading for CLI configuration.
+
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use crate::{Error, Result};
-
-/// Runtime configuration loaded from environment variables.
-#[derive(Debug, Clone)]
-pub struct Config {
-    pub hourglass_url: String,
-    pub log_level: String,
-
-    pub hourglass_xsrf_token: String,
-    pub hourglass_hglogin: String,
-    pub tokens_path: String,
-    pub webauthn_credentials_path: String,
-    pub chrome_profile_dir: String,
-    pub auto_refresh_tokens: bool,
-
-    pub database_url: String,
-
-    pub otlp_endpoint: String,
-    pub otlp_headers: String,
-    pub telemetry_service_name: String,
-    pub telemetry_service_version: String,
-    pub deployment_environment: String,
-
-    pub telegram_bot_token: String,
-    pub telegram_whitelist: String,
-}
-
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            hourglass_url: "https://app.hourglass-app.com".into(),
-            log_level: "info".into(),
-            hourglass_xsrf_token: String::new(),
-            hourglass_hglogin: String::new(),
-            tokens_path: String::new(),
-            webauthn_credentials_path: String::new(),
-            chrome_profile_dir: String::new(),
-            auto_refresh_tokens: true,
-            database_url: String::new(),
-            otlp_endpoint: String::new(),
-            otlp_headers: String::new(),
-            telemetry_service_name: "hourglass-rejections-cli".into(),
-            telemetry_service_version: "1.0.0".into(),
-            deployment_environment: "production".into(),
-            telegram_bot_token: String::new(),
-            telegram_whitelist: String::new(),
-        }
-    }
-}
-
-fn env_value(key: &str, default: &str) -> String {
-    std::env::var(key).unwrap_or_else(|_| default.to_string())
-}
-
-fn env_bool(key: &str, default: bool) -> Result<bool> {
-    let Ok(raw) = std::env::var(key) else {
-        return Ok(default);
-    };
-    match raw.as_str() {
-        "1" | "t" | "T" | "TRUE" | "true" | "True" => Ok(true),
-        "0" | "f" | "F" | "FALSE" | "false" | "False" => Ok(false),
-        _ => Err(Error::Config(format!(
-            "invalid value {raw:?} for {key}: parse error"
-        ))),
-    }
-}
-
-impl Config {
-    pub fn load() -> Result<Self> {
-        let mut cfg = Self::default();
-        cfg.hourglass_url = env_value("HOURGLASS_URL", &cfg.hourglass_url);
-        cfg.log_level = env_value("LOG_LEVEL", &cfg.log_level);
-        cfg.hourglass_xsrf_token = env_value("HOURGLASS_XSRF_TOKEN", "");
-        cfg.hourglass_hglogin = env_value("HOURGLASS_HGLOGIN_COOKIE", "");
-        cfg.tokens_path = env_value("TOKENS_PATH", "");
-        cfg.webauthn_credentials_path = env_value("WEBAUTHN_CREDENTIALS_PATH", "");
-        cfg.chrome_profile_dir = env_value("CHROME_PROFILE_DIR", "");
-        cfg.auto_refresh_tokens = env_bool("AUTO_REFRESH_TOKENS", true)?;
-        cfg.database_url = env_value("DATABASE_URL", "");
-        cfg.otlp_endpoint = env_value("OTEL_EXPORTER_OTLP_ENDPOINT", "");
-        cfg.otlp_headers = env_value("OTEL_EXPORTER_OTLP_HEADERS", "");
-        cfg.telemetry_service_name = env_value("OTEL_SERVICE_NAME", &cfg.telemetry_service_name);
-        cfg.telemetry_service_version =
-            env_value("OTEL_SERVICE_VERSION", &cfg.telemetry_service_version);
-        cfg.deployment_environment =
-            env_value("DEPLOYMENT_ENVIRONMENT", &cfg.deployment_environment);
-        cfg.telegram_bot_token = env_value("TELEGRAM_BOT_TOKEN", "");
-        cfg.telegram_whitelist = env_value("TELEGRAM_WHITELIST", "");
-        Ok(cfg)
-    }
-}
-
 /// Loads `.env` files without overriding variables already present in the
-/// process environment, mirroring the daemon bootstrap order.
+/// process environment.
 pub fn load_env_files() {
-    let home = std::env::var_os("HOME").map_or_else(|| PathBuf::from("."), PathBuf::from);
-    let locations = [
+    let home = home_dir(std::env::var_os("HOME"));
+    load_env_files_for(&env_file_locations(&home));
+}
+
+/// Loads the first matching env file, falling back to `dotenvy::dotenv`.
+fn load_env_files_for(locations: &[PathBuf]) {
+    if load_first_env_file(locations) {
+        return;
+    }
+    let _ = dotenvy::dotenv();
+}
+
+/// Resolves `HOME` into a directory, falling back to the current directory.
+fn home_dir(home: Option<OsString>) -> PathBuf {
+    home.map_or_else(|| PathBuf::from("."), PathBuf::from)
+}
+
+/// Returns the `.env` search order relative to the current directory and home.
+fn env_file_locations(home: &Path) -> [PathBuf; 4] {
+    [
         PathBuf::from(".env"),
         Path::new("..").join(".env"),
         Path::new("../..").join(".env"),
         home.join(".hourglass-cli").join(".env"),
-    ];
+    ]
+}
+
+/// Loads the first readable candidate file, returning whether one succeeded.
+fn load_first_env_file(locations: &[PathBuf]) -> bool {
     for location in locations {
-        if location.is_file() && dotenvy::from_path(&location).is_ok() {
-            return;
+        if location.is_file() && dotenvy::from_path(location).is_ok() {
+            return true;
         }
     }
-    let _ = dotenvy::dotenv();
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn home_dir_falls_back_to_current_directory() {
+        assert_eq!(
+            home_dir(Some(OsString::from("/home/test"))),
+            PathBuf::from("/home/test")
+        );
+        assert_eq!(home_dir(None), PathBuf::from("."));
+    }
+
+    #[test]
+    fn env_file_locations_put_home_last() {
+        let locations = env_file_locations(Path::new("/home/test"));
+        assert_eq!(
+            locations,
+            [
+                PathBuf::from(".env"),
+                PathBuf::from("../.env"),
+                PathBuf::from("../../.env"),
+                PathBuf::from("/home/test/.hourglass-cli/.env"),
+            ]
+        );
+    }
+
+    #[test]
+    fn load_first_env_file_skips_invalid_and_loads_valid() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let invalid = dir.path().join("invalid.env");
+        std::fs::write(&invalid, "invalid line\n").expect("write invalid");
+        let valid = dir.path().join("valid.env");
+        std::fs::write(&valid, "# empty env\n").expect("write valid");
+
+        assert!(load_first_env_file(&[invalid, valid]));
+        assert!(!load_first_env_file(&[dir.path().join("missing.env")]));
+    }
+
+    #[test]
+    fn load_env_files_runs_without_error() {
+        load_env_files();
+    }
+
+    #[test]
+    fn load_env_files_for_stops_after_loading_a_candidate() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let valid = dir.path().join("valid.env");
+        std::fs::write(&valid, "# empty env\n").expect("write valid");
+        load_env_files_for(&[valid]);
+    }
 }

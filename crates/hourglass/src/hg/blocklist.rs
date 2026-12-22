@@ -3,12 +3,16 @@ use crate::{Error, Result};
 /// Policy for outgoing HTTP calls (mirrors the Go CLI's transport blocklist).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct BlocklistPolicy {
+    /// Permits send-like paths and any mutating request.
     pub allow_send: bool,
+    /// Permits assignee-only AV attendant writes.
     pub allow_assign: bool,
+    /// Permits public witnessing schedule cart writes.
     pub allow_cart: bool,
 }
 
 impl BlocklistPolicy {
+    /// Reads the allow flags from `HOURGLASS_ALLOW_*`; only `1` enables a flag.
     #[must_use]
     pub fn from_env() -> Self {
         Self {
@@ -18,6 +22,7 @@ impl BlocklistPolicy {
         }
     }
 
+    /// Rejects send-like paths and mutating requests not allowed by this policy.
     pub fn check(&self, method: &str, path: &str, raw_query: &str) -> Result<()> {
         if is_send_like_path(path) && !self.allow_send {
             return Err(Error::Message(format!(
@@ -54,6 +59,7 @@ fn is_assignee_only_write(method: &str, raw_path: &str, raw_query: &str) -> bool
     !(query.contains("publish") || query.contains("notify") || query.contains("send"))
 }
 
+/// Reports whether the path targets `/scheduling/av_attendant/{numeric-id}`.
 fn av_assignee_write_path(raw_path: &str) -> bool {
     let lower = raw_path.trim_end_matches('/').to_ascii_lowercase();
     let Some(index) = lower.rfind("/av_attendant/") else {
@@ -66,6 +72,7 @@ fn av_assignee_write_path(raw_path: &str) -> bool {
         && after.chars().all(|ch| ch.is_ascii_digit())
 }
 
+/// Reports whether a PUT/DELETE targets a public witnessing slot without send-like query flags.
 fn is_cart_write(method: &str, raw_path: &str, raw_query: &str) -> bool {
     let query = raw_query.to_ascii_lowercase();
     if query.contains("publish") || query.contains("notify") || query.contains("send") {
@@ -78,11 +85,13 @@ fn is_cart_write(method: &str, raw_path: &str, raw_query: &str) -> bool {
     }
 }
 
+/// Matches public witnessing schedule collection paths used for PUT writes.
 fn cart_write_path(raw_path: &str) -> bool {
     let lower = raw_path.trim_end_matches('/').to_ascii_lowercase();
     lower.ends_with("/scheduling/pw/schedule") || lower.ends_with("/smpw/schedules")
 }
 
+/// Matches a public witnessing slot delete path ending in a numeric id.
 fn cart_delete_path(raw_path: &str) -> bool {
     let lower = raw_path.trim_end_matches('/').to_ascii_lowercase();
     let Some((prefix, last)) = lower.rsplit_once('/') else {
@@ -179,5 +188,103 @@ mod tests {
                 .check("DELETE", "/api/v0.2/scheduling/pw/schedule/x", "")
                 .is_err()
         );
+    }
+
+    #[test]
+    fn allow_send_permits_mutations_and_send_paths() {
+        let policy = BlocklistPolicy {
+            allow_send: true,
+            ..BlocklistPolicy::default()
+        };
+        policy
+            .check("POST", "/api/v0.2/scheduling/notify", "")
+            .unwrap();
+        policy
+            .check("POST", "/api/v0.2/fsreport/users", "")
+            .unwrap();
+    }
+
+    #[test]
+    fn assignee_writes_require_put_and_scheduling_prefix() {
+        let policy = BlocklistPolicy {
+            allow_assign: true,
+            ..BlocklistPolicy::default()
+        };
+        policy
+            .check("PUT", "/api/v0.2/scheduling/av_attendant/12", "")
+            .unwrap();
+        policy
+            .check("PUT", "/scheduling/av_attendant/3", "")
+            .unwrap();
+        policy
+            .check("PUT", "scheduling/av_attendant/4", "")
+            .unwrap();
+        for (method, path, query) in [
+            ("POST", "/api/v0.2/scheduling/av_attendant/12", ""),
+            ("PUT", "/api/v0.2/other/av_attendant/12", ""),
+            ("PUT", "/api/v0.2/scheduling/other/12", ""),
+            ("PUT", "/api/v0.2/scheduling/av_attendant/12", "publish=1"),
+            ("PUT", "/api/v0.2/scheduling/av_attendant/12", "send=1"),
+        ] {
+            assert!(
+                policy.check(method, path, query).is_err(),
+                "{method} {path}"
+            );
+        }
+    }
+
+    #[test]
+    fn cart_writes_cover_queries_methods_and_paths() {
+        let policy = BlocklistPolicy {
+            allow_cart: true,
+            ..BlocklistPolicy::default()
+        };
+        policy
+            .check("PUT", "/api/v0.2/scheduling/pw/schedule", "")
+            .unwrap();
+        policy.check("PUT", "/api/v0.2/smpw/schedules", "").unwrap();
+        policy
+            .check("DELETE", "/api/v0.2/scheduling/pw/schedule/9", "")
+            .unwrap();
+        for (method, path, query) in [
+            ("PUT", "/api/v0.2/scheduling/pw/schedule", "publish=1"),
+            ("PUT", "/api/v0.2/scheduling/pw/schedule", "notify=1"),
+            ("DELETE", "/api/v0.2/scheduling/pw/schedule/9", "send=1"),
+            ("POST", "/api/v0.2/scheduling/pw/schedule", ""),
+            ("PATCH", "/api/v0.2/scheduling/pw/schedule", ""),
+            ("PUT", "/api/v0.2/scheduling/other", ""),
+            ("DELETE", "foo", ""),
+            ("DELETE", "/api/v0.2/other/9", ""),
+        ] {
+            assert!(
+                policy.check(method, path, query).is_err(),
+                "{method} {path}"
+            );
+        }
+    }
+
+    #[test]
+    fn send_like_path_detection_handles_edges() {
+        assert!(!is_send_like_path(""));
+        assert!(!is_send_like_path("///"));
+        assert!(!is_send_like_path("scheduling/notifications"));
+        assert!(!is_send_like_path("scheduling/notifications/2026"));
+        assert!(!is_send_like_path("/scheduling/notifications/2026"));
+        assert!(!is_send_like_path(
+            "/api/v0.2/scheduling/notifications/2026"
+        ));
+        assert!(!is_send_like_path("scheduling/notification"));
+        assert!(!is_send_like_path("scheduling/notification/pending"));
+        assert!(is_send_like_path("scheduling/notification/send"));
+        assert!(is_send_like_path("send"));
+        assert!(is_send_like_path("notify"));
+        assert!(is_send_like_path("email"));
+        assert!(is_send_like_path("publish"));
+    }
+
+    #[test]
+    fn env_policy_can_be_constructed() {
+        let policy = BlocklistPolicy::from_env();
+        let _ = (policy.allow_send, policy.allow_assign, policy.allow_cart);
     }
 }

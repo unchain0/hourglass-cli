@@ -6,7 +6,7 @@
 //! generated registry, so a one-character drift in `src/api/*.rs` shows up as a
 //! mismatch instead of being compared against itself.
 //!
-//! Nothing here opens a socket: [`measure`] runs the same comparison against
+//! Nothing here opens a socket: [`crate::conform::measure()`] runs the same comparison against
 //! the in-process request plan, and `tests/conformance.rs` runs it against a
 //! local mock server that captures the bytes that actually go on the wire.
 
@@ -22,8 +22,10 @@ use crate::{
     client::{Call, Plan},
 };
 
-const ENDPOINTS: &str = include_str!("../../../parity/endpoints.json");
-const CONTRACTS: &str = include_str!("../../../parity/contracts.json");
+/// Measured endpoint catalog embedded at build time.
+const ENDPOINTS: &str = include_str!("../parity/endpoints.json");
+/// Recovered TypeScript query and body contract embedded at build time.
+const CONTRACTS: &str = include_str!("../parity/contracts.json");
 
 /// Stand-in origin for an in-process plan; never resolved or connected to.
 pub const BASE: &str = "http://conform.invalid";
@@ -31,10 +33,15 @@ pub const BASE: &str = "http://conform.invalid";
 /// One measured endpoint plus the query and body its TS module declares.
 #[derive(Debug, Clone, Serialize)]
 pub struct Case {
+    /// Endpoint id.
     pub id: String,
+    /// HTTP method.
     pub method: String,
+    /// Path template.
     pub path: String,
+    /// Query parameter names the module reads.
     pub query: Vec<String>,
+    /// JSON body field names the module sends.
     pub body: Vec<String>,
     /// The module sends a JSON body even when its fields are not literal.
     pub body_required: bool,
@@ -43,69 +50,95 @@ pub struct Case {
 /// The request the site's client would send for one endpoint.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Expected {
+    /// HTTP method.
     pub method: String,
+    /// Filled path with sample values.
     pub path: String,
     /// Sorted, decoded `(key, value)` pairs.
     pub query: Vec<(String, String)>,
+    /// JSON body, absent when the module sends none.
     pub body: Option<Value>,
 }
 
 /// The request the CLI actually produced, from a plan or from the wire.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Observed {
+    /// HTTP method.
     pub method: String,
+    /// Decoded path.
     pub path: String,
+    /// Sorted, decoded `(key, value)` pairs.
     pub query: Vec<(String, String)>,
+    /// Parsed JSON body, absent when the request had none.
     pub body: Option<Value>,
 }
 
 /// One endpoint whose request does not match the contract.
 #[derive(Debug, Clone, Serialize)]
 pub struct Failure {
+    /// Endpoint id.
     pub id: String,
+    /// Command that maps the endpoint.
     pub command: String,
+    /// First difference found between expected and observed.
     pub reason: String,
 }
 
 /// Conformance across the whole catalog.
 #[derive(Debug, Clone, Serialize)]
 pub struct Report {
+    /// Endpoints checked.
     pub total: usize,
+    /// Endpoints whose request matched.
     pub conformant: usize,
+    /// One entry per mismatching endpoint.
     pub failures: Vec<Failure>,
 }
 
 impl Report {
+    /// True when every checked endpoint matched and the catalog is non-empty.
     #[must_use]
     pub const fn is_conformant(&self) -> bool {
         self.total > 0 && self.conformant == self.total
     }
 }
 
+/// Subset of `endpoints.json` needed for conformance measurement.
 #[derive(Debug, Deserialize)]
 struct RawCatalog {
+    /// Endpoint rows in catalog order.
     endpoints: Vec<RawEndpoint>,
 }
 
+/// Endpoint identity and route extracted from the catalog.
 #[derive(Debug, Deserialize)]
 struct RawEndpoint {
+    /// Endpoint id.
     id: String,
+    /// HTTP method.
     method: String,
+    /// Path template.
     #[serde(rename = "path_template")]
     path: String,
 }
 
+/// Subset of `contracts.json` needed for conformance measurement.
 #[derive(Debug, Deserialize)]
 struct RawContracts {
+    /// Contracts keyed by endpoint id.
     endpoints: BTreeMap<String, RawContract>,
 }
 
+/// Query and body contract recovered from one TypeScript module.
 #[derive(Debug, Clone, Default, Deserialize)]
 struct RawContract {
+    /// Query parameter names the module reads.
     #[serde(default)]
     query: Vec<String>,
+    /// JSON body field names the module sends.
     #[serde(default)]
     body: Vec<String>,
+    /// True when the module sends a body even without literal fields.
     #[serde(default)]
     body_required: bool,
 }
@@ -121,8 +154,13 @@ pub fn sample(index: usize, prefix: char, name: &str) -> String {
 
 /// The measured surface joined with the recovered contract, in catalog order.
 pub fn cases() -> Result<Vec<Case>> {
-    let catalog: RawCatalog = serde_json::from_str(ENDPOINTS)?;
-    let contracts: RawContracts = serde_json::from_str(CONTRACTS)?;
+    cases_from(ENDPOINTS, CONTRACTS)
+}
+
+/// Parses endpoint and contract JSON into conformance cases.
+fn cases_from(endpoints: &str, contracts: &str) -> Result<Vec<Case>> {
+    let catalog: RawCatalog = serde_json::from_str(endpoints)?;
+    let contracts: RawContracts = serde_json::from_str(contracts)?;
     if catalog.endpoints.is_empty() {
         return Err(Error::Message(
             "conformance catalog has no endpoints".into(),
@@ -191,6 +229,7 @@ pub fn expected(case: &Case, index: usize) -> Result<Expected> {
     })
 }
 
+/// Builds the sample JSON object for a list of body field names.
 fn body_object<'key>(
     keys: impl IntoIterator<Item = &'key str>,
     index: usize,
@@ -207,6 +246,7 @@ fn body_object<'key>(
     }
 }
 
+/// Fills `{name}` placeholders with per-name sample values.
 fn fill(template: &str, index: usize) -> Result<String> {
     let mut out = String::with_capacity(template.len() + 16);
     let mut rest = template;
@@ -227,6 +267,7 @@ fn fill(template: &str, index: usize) -> Result<String> {
     Ok(out)
 }
 
+/// Collects placeholder names from a path template.
 fn placeholders(template: &str) -> BTreeSet<&str> {
     template
         .split('{')
@@ -268,6 +309,7 @@ pub fn from_wire(method: &str, url: &str, body: &[u8]) -> Result<Observed> {
     })
 }
 
+/// Splits a URL into its path and decoded, sorted query pairs.
 fn split_url(url: &str) -> (String, Vec<(String, String)>) {
     let after_scheme = url.split_once("://").map_or(url, |(_, rest)| rest);
     let path = after_scheme.find('/').map_or("/", |at| &after_scheme[at..]);
@@ -275,6 +317,7 @@ fn split_url(url: &str) -> (String, Vec<(String, String)>) {
     (path.to_string(), sorted(pairs(query)))
 }
 
+/// Decodes raw `key=value` query segments.
 fn pairs(query: &str) -> Vec<(String, String)> {
     query
         .split('&')
@@ -289,6 +332,7 @@ fn pairs(query: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// Sorts query pairs so comparison is order-independent.
 fn sorted(mut pairs: Vec<(String, String)>) -> Vec<(String, String)> {
     pairs.sort();
     pairs
@@ -324,49 +368,26 @@ pub fn compare(expected: &Expected, observed: &Observed) -> Option<String> {
     None
 }
 
+/// Renders an optional JSON body for mismatch messages.
 fn display(body: Option<&Value>) -> String {
     body.map_or_else(|| "none".to_string(), ToString::to_string)
 }
 
 /// Run every command through the contract without opening a socket.
 pub fn measure() -> Result<Report> {
-    let cases = cases()?;
+    measure_cases(cases())
+}
+
+/// Measures parsed cases, propagating any catalog error.
+fn measure_cases(cases: Result<Vec<Case>>) -> Result<Report> {
+    let cases = cases?;
     let total = cases.len();
     let mut failures = Vec::new();
     let mut conformant = 0;
     for (index, case) in cases.iter().enumerate() {
-        let Some(spec) = crate::api::by_id(&case.id) else {
-            failures.push(Failure {
-                id: case.id.clone(),
-                command: String::new(),
-                reason: "no command is generated for this endpoint".into(),
-            });
-            continue;
-        };
-        let failure = |reason: String| Failure {
-            id: case.id.clone(),
-            command: spec.command(),
-            reason,
-        };
-        let expected = match expected(case, index) {
-            Ok(expected) => expected,
-            Err(err) => {
-                failures.push(failure(err.to_string()));
-                continue;
-            }
-        };
-        let call = call(spec, index);
-        let plan = match call.plan(BASE, spec) {
-            Ok(plan) => plan,
-            Err(err) => {
-                failures.push(failure(err.to_string()));
-                continue;
-            }
-        };
-        let observed = from_plan(&plan);
-        match compare(&expected, &observed) {
-            None => conformant += 1,
-            Some(reason) => failures.push(failure(reason)),
+        match measure_case(case, index) {
+            Ok(()) => conformant += 1,
+            Err(failure) => failures.push(failure),
         }
     }
     Ok(Report {
@@ -376,10 +397,53 @@ pub fn measure() -> Result<Report> {
     })
 }
 
+/// Looks up the generated command for one case and measures it.
+fn measure_case(case: &Case, index: usize) -> std::result::Result<(), Failure> {
+    let Some(spec) = crate::api::by_id(&case.id) else {
+        return Err(Failure {
+            id: case.id.clone(),
+            command: String::new(),
+            reason: "no command is generated for this endpoint".into(),
+        });
+    };
+    measure_spec(case, index, spec)
+}
+
+/// Compares one expected request with the plan built from `spec`.
+fn measure_spec(
+    case: &Case,
+    index: usize,
+    spec: &EndpointSpec,
+) -> std::result::Result<(), Failure> {
+    let failure = |reason: String| Failure {
+        id: case.id.clone(),
+        command: spec.command(),
+        reason,
+    };
+    let expected = expected(case, index).map_err(|err| failure(err.to_string()))?;
+    let call = call(spec, index);
+    let plan = call
+        .plan(BASE, spec)
+        .map_err(|err| failure(err.to_string()))?;
+    let observed = from_plan(&plan);
+    compare(&expected, &observed).map_or(Ok(()), |reason| Err(failure(reason)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::Method;
+    use crate::api::{Method, Scope};
+
+    fn make_case(id: &str, method: &str, path: &str) -> Case {
+        Case {
+            id: id.into(),
+            method: method.into(),
+            path: path.into(),
+            query: Vec::new(),
+            body: Vec::new(),
+            body_required: false,
+        }
+    }
 
     fn case(id: &str) -> (Case, usize) {
         let cases = cases().expect("cases");
@@ -482,5 +546,155 @@ mod tests {
             "{:?}",
             &report.failures[..report.failures.len().min(3)]
         );
+    }
+
+    #[test]
+    fn cases_from_rejects_invalid_and_empty_catalogs() {
+        cases_from("not json", "{}").expect_err("bad endpoints");
+        let endpoints = r#"{"endpoints":[{"id":"a","method":"GET","path_template":"/p"}]}"#;
+        cases_from(endpoints, "not json").expect_err("bad contracts");
+        let empty = cases_from(r#"{"endpoints":[]}"#, r#"{"endpoints":{}}"#).unwrap_err();
+        assert!(empty.to_string().contains("no endpoints"), "{empty}");
+        let parsed = cases_from(endpoints, r#"{"endpoints":{}}"#).expect("cases");
+        assert_eq!(parsed.len(), 1);
+        assert_eq!(parsed[0].id, "a");
+        assert_eq!(parsed[0].query.len(), 0);
+        assert!(!parsed[0].body_required);
+    }
+
+    #[test]
+    fn fill_and_expected_reject_broken_placeholders() {
+        let unbalanced = fill("{unclosed", 0).unwrap_err().to_string();
+        assert!(
+            unbalanced.contains("unbalanced placeholder"),
+            "{unbalanced}"
+        );
+        let empty = fill("{}", 0).unwrap_err().to_string();
+        assert!(empty.contains("empty placeholder"), "{empty}");
+        expected(&make_case("x", "GET", "{unclosed"), 0).expect_err("unclosed path");
+    }
+
+    #[test]
+    fn from_wire_rejects_invalid_body_json() {
+        let err = from_wire("POST", "http://x.test/api/p", b"not json").unwrap_err();
+        assert!(
+            err.to_string().contains("captured body is not JSON"),
+            "{err}"
+        );
+        let observed = from_wire("GET", "http://x.test/api/p", b"").expect("empty");
+        assert_eq!(observed.body, None);
+        assert_eq!(observed.path, "/api/p");
+    }
+
+    #[test]
+    fn compare_reports_method_query_and_body_differences() {
+        let expected = Expected {
+            method: "GET".into(),
+            path: "/p".into(),
+            query: vec![("a".into(), "1".into())],
+            body: None,
+        };
+        let method = Observed {
+            method: "POST".into(),
+            path: "/p".into(),
+            query: vec![("a".into(), "1".into())],
+            body: None,
+        };
+        assert!(
+            compare(&expected, &method)
+                .expect("method")
+                .contains("method:")
+        );
+        let query = Observed {
+            method: "GET".into(),
+            path: "/p".into(),
+            query: vec![("a".into(), "2".into())],
+            body: None,
+        };
+        assert!(
+            compare(&expected, &query)
+                .expect("query")
+                .contains("query:")
+        );
+        let body = Observed {
+            method: "GET".into(),
+            path: "/p".into(),
+            query: vec![("a".into(), "1".into())],
+            body: Some(serde_json::json!({"x": "y"})),
+        };
+        let reason = compare(&expected, &body).expect("body");
+        assert!(reason.contains("body: expected none"), "{reason}");
+        assert!(reason.contains("\"x\":\"y\""), "{reason}");
+    }
+
+    #[test]
+    fn measure_cases_propagates_error_and_reports_missing_command() {
+        let err = measure_cases(Err(crate::Error::Message("boom".into()))).unwrap_err();
+        assert!(err.to_string().contains("boom"));
+        let report =
+            measure_cases(Ok(vec![make_case("missing-id", "GET", "/api/v0.2/a")])).expect("report");
+        assert_eq!(report.total, 1);
+        assert_eq!(report.conformant, 0);
+        assert_eq!(report.failures.len(), 1);
+        assert_eq!(report.failures[0].command, "");
+        assert!(report.failures[0].reason.contains("no command"));
+    }
+
+    #[test]
+    fn measure_spec_covers_expected_plan_and_compare_failures() {
+        let valid = EndpointSpec {
+            id: "bogus",
+            resource: "x",
+            action: "get",
+            slug: "get",
+            method: Method::Get,
+            path: "/api/v0.2/x",
+            params: &[],
+            query: &[],
+            body: &[],
+            body_required: false,
+            scope: Scope::Read,
+        };
+        let good = make_case("bogus", "GET", "/api/v0.2/x");
+        measure_spec(&good, 0, &valid).expect("conforming request");
+
+        let expected_err =
+            measure_spec(&make_case("bogus", "GET", "{unclosed"), 0, &valid).unwrap_err();
+        assert!(
+            expected_err.reason.contains("unbalanced"),
+            "{expected_err:?}"
+        );
+
+        let compare_err =
+            measure_spec(&make_case("bogus", "POST", "/api/v0.2/x"), 0, &valid).unwrap_err();
+        assert!(compare_err.reason.contains("method:"), "{compare_err:?}");
+
+        let broken = EndpointSpec {
+            id: "broken",
+            path: "/api/v0.2/x/{id}",
+            params: &["other"],
+            ..valid
+        };
+        let plan_err = measure_spec(&good, 0, &broken).unwrap_err();
+        assert!(plan_err.reason.contains("unknown param"), "{plan_err:?}");
+    }
+
+    #[test]
+    fn url_and_query_parsing_handles_bare_paths() {
+        assert_eq!(
+            split_url("/api/p?flag&a=1"),
+            (
+                "/api/p".to_string(),
+                vec![("a".into(), "1".into()), ("flag".into(), String::new())]
+            )
+        );
+        assert_eq!(split_url("http://host"), ("/".to_string(), Vec::new()));
+        assert_eq!(pairs(""), Vec::new());
+    }
+
+    #[test]
+    #[should_panic(expected = "not in the catalog")]
+    fn missing_case_id_panics() {
+        let _ = case("does-not-exist");
     }
 }

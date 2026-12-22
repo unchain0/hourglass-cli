@@ -1,7 +1,7 @@
 //! Drift guards for the generated registry.
 //!
-//! `scripts/parity/gen.py --check` catches byte drift in CI. These tests catch
-//! the semantic version of the same problem from inside `cargo nextest`: the
+//! `cargo xtask parity check` catches byte drift in CI. These tests catch the
+//! semantic version of the same problem from inside `cargo nextest`: the
 //! committed catalog and the generated modules must describe the same surface.
 
 #![expect(

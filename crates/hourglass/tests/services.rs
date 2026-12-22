@@ -1,3 +1,5 @@
+//! Service-level integration tests for the `hourglass` library.
+
 #![expect(
     clippy::expect_used,
     clippy::unwrap_used,
@@ -6,18 +8,14 @@
 
 use std::collections::HashMap;
 use std::os::unix::fs::PermissionsExt as _;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::sync::Arc;
 
-use async_trait::async_trait;
 use base64::Engine as _;
 use chrono::{Datelike as _, Duration as ChronoDuration, Local, NaiveDate, TimeZone as _, Utc};
 use hourglass::auth::TokenManager;
 use hourglass::auth::{Authenticator, prepare_chrome_profile};
 use hourglass::cart;
-use hourglass::config::Config;
-use hourglass::hg::analyzer::{APIAnalyzer, SectionAnalyzer};
+use hourglass::hg::analyzer::{APIAnalyzer, SectionAnalyzer as _};
 use hourglass::hg::assign_swap::{
     assign_swap_confirm_token, assign_swap_version, build_assign_swap_preview,
     default_assign_swap_range, resolve_user_ref,
@@ -31,17 +29,9 @@ use hourglass::hg::enrich::{
     build_wm_schedule, enrich_av_attendants, enrich_declined_notifications, has_substitute,
     part_titles_from_meetings, user_display_name,
 };
-use hourglass::i18n::{format_date, localize};
 use hourglass::models::{
-    AVAttendant, CleanupRules, JobResult, Meeting, Notification, PWLocation, PWSlot,
-    PrivilegeAssignment, Rejection, User,
+    AVAttendant, CleanupRules, Meeting, Notification, PWLocation, PWSlot, PrivilegeAssignment, User,
 };
-use hourglass::preferences::{PreferenceManager, PreferenceStore, Store};
-use hourglass::rejection_cache::RejectionCache;
-use hourglass::scheduler::{
-    RejectionNotifier, Scheduler, Storage, build_notification_summary, interval_for_hour,
-};
-use hourglass::telemetry::{TelemetryClient, TelemetryConfig};
 use serde_json::{Value, json};
 use tempfile::tempdir;
 use wiremock::matchers::{method, path, query_param};
@@ -53,194 +43,6 @@ fn sample_user(id: i64, descriptor: &str) -> User {
         descriptor: descriptor.to_string(),
         ..User::default()
     }
-}
-
-#[test]
-fn i18n_renders_both_languages_and_templates() {
-    assert_eq!(
-        localize("en", "welcome", None),
-        "Welcome to Hourglass CLI Bot!"
-    );
-    let data = json!({
-        "NotificationStatus": "enabled",
-        "Sections": [
-            {"Name": "Mechanical Parts", "Status": "enabled"},
-            {"Name": "Field Ministry", "Status": "disabled"}
-        ]
-    });
-    let message = localize("en", "your_preferences", Some(&data));
-    assert!(message.contains("Notifications:</b> Enabled"), "{message}");
-    assert!(
-        message.contains("Mechanical Parts: ✅ Enabled"),
-        "{message}"
-    );
-    assert!(message.contains("Field Ministry: ❌ Disabled"), "{message}");
-
-    let data = json!({
-        "Count": 1,
-        "Rejections": [{"Number": 1, "Who": "Ana", "Section": "Campo", "What": "Vídeo", "When": "01/12/2026"}]
-    });
-    let message = localize("pt-BR", "rejections_detected", Some(&data));
-    assert!(message.contains("Rejeição #1"), "{message}");
-    assert!(message.contains("Ana"), "{message}");
-    assert_eq!(
-        localize("xx", "no_sections_selected", None),
-        "No sections selected. You will not receive notifications."
-    );
-    assert_eq!(format_date("2026-12-01", "pt-BR"), "01/12/2026");
-    assert_eq!(format_date("2026-12-01", "en"), "12/01/2026");
-    assert_eq!(format_date("bad", "en"), "bad");
-}
-
-#[tokio::test]
-async fn preferences_store_round_trip_and_permissions() {
-    let dir = tempdir().expect("tempdir");
-    let db_path = dir.path().join("nested").join("preferences.db");
-    let store = Arc::new(
-        Store::new_sqlite(db_path.to_string_lossy().as_ref())
-            .await
-            .expect("store"),
-    );
-    let mode = std::fs::metadata(&db_path)
-        .expect("db")
-        .permissions()
-        .mode()
-        & 0o777;
-    assert_eq!(mode, 0o600);
-    let parent_mode = std::fs::metadata(db_path.parent().expect("parent"))
-        .expect("parent meta")
-        .permissions()
-        .mode()
-        & 0o777;
-    assert_eq!(parent_mode, 0o700);
-    let pref_store: Arc<dyn PreferenceStore> = Arc::<Store>::clone(&store);
-    let manager = PreferenceManager::new(pref_store);
-    let mut pref = manager.get_or_create(42, "alice").await.expect("create");
-    assert_eq!(pref.chat_id, 42);
-    assert!(pref.enabled);
-    assert!(!pref.authorized);
-    assert!(
-        pref.sections_list().is_empty(),
-        "{:?}",
-        pref.sections_list()
-    );
-    manager
-        .update_sections(42, &["Mechanical Parts".into()])
-        .await
-        .expect("sections");
-    assert_eq!(manager.get_language(42).await, "en");
-    manager
-        .update_language(42, "pt-BR")
-        .await
-        .expect("language");
-    assert_eq!(manager.get_language(42).await, "pt-BR");
-    assert!(!manager.is_authorized(42).await.expect("auth"));
-    manager
-        .set_authorized(42, "alice", true)
-        .await
-        .expect("authorize");
-    assert!(manager.is_authorized(42).await.expect("auth"));
-    assert_eq!(manager.list().await.expect("list").len(), 1);
-    let loaded = manager.get(42).await.expect("get").expect("pref");
-    assert_eq!(loaded.username, "alice");
-    assert_eq!(loaded.sections_list(), vec!["Mechanical Parts".to_string()]);
-
-    manager
-        .record_discovered_chat(42, "alice")
-        .await
-        .expect("discovered");
-    manager
-        .record_discovered_chat(42, "")
-        .await
-        .expect("discovered");
-    let chat = store
-        .get_discovered_chat(42)
-        .await
-        .expect("chat")
-        .expect("row");
-    assert_eq!(chat.message_count, 2);
-    assert_eq!(chat.username, "alice");
-
-    pref.data_retention = Utc::now() - ChronoDuration::days(1);
-    store.save(&mut pref).await.expect("expire");
-    assert_eq!(store.cleanup_expired_data().await.expect("cleanup"), 1);
-    assert!(manager.get(42).await.expect("get").is_none());
-
-    let rejection = Rejection {
-        section: "Mechanical Parts".into(),
-        who: "Ana".into(),
-        what: "Video".into(),
-        when: "2026-12-01".into(),
-        timestamp: Utc::now(),
-    };
-    store
-        .save_rejections(std::slice::from_ref(&rejection))
-        .await
-        .expect("save rejections");
-    store
-        .record_job_execution("scheduled_analysis", true, "")
-        .await
-        .expect("job");
-    assert!(
-        store
-            .get_last_execution("scheduled_analysis")
-            .await
-            .expect("last")
-            .is_some()
-    );
-    store.close().await;
-
-    let reopened = Arc::new(
-        Store::new_sqlite(db_path.to_string_lossy().as_ref())
-            .await
-            .expect("reopen"),
-    );
-    reopened
-        .save_discovered_chat(42, "alice")
-        .await
-        .expect("discovered");
-    assert_eq!(
-        reopened.list_discovered_chats().await.expect("list").len(),
-        1
-    );
-    reopened.close().await;
-}
-
-#[tokio::test]
-async fn preferences_store_in_memory_and_audit_writes() {
-    let store = Arc::new(Store::new_sqlite(":memory:").await.expect("memory"));
-    let pref_store: Arc<dyn PreferenceStore> = Arc::<Store>::clone(&store);
-    let manager = PreferenceManager::new(pref_store);
-    let pref = manager.get_or_create(7, "bob").await.expect("create");
-    assert_eq!(pref.id, 1);
-    manager
-        .update_sections(7, &["Campo".into()])
-        .await
-        .expect("update");
-    // The store exposes delete directly; use it to verify the missing-row path too.
-    assert!(
-        PreferenceStore::get(store.as_ref(), 7)
-            .await
-            .expect("get")
-            .is_some()
-    );
-    PreferenceStore::delete(store.as_ref(), 7)
-        .await
-        .expect("delete");
-    assert!(
-        PreferenceStore::get(store.as_ref(), 7)
-            .await
-            .expect("get")
-            .is_none()
-    );
-    PreferenceStore::delete(store.as_ref(), 7)
-        .await
-        .expect_err("missing");
-    // Expired data cleanup leaves history intact.
-    let mut pref2 = manager.get_or_create(8, "").await.expect("create2");
-    pref2.data_retention = Utc::now() - ChronoDuration::days(1);
-    store.save(&mut pref2).await.expect("save");
-    store.cleanup_expired_data().await.expect("cleanup");
 }
 
 #[tokio::test]
@@ -384,9 +186,8 @@ async fn analyzer_midweek_uses_part_titles_and_flag_fallback() {
     assert_eq!(result.rejections[1].what, "Speaker/Chairman");
 }
 
-#[test]
-fn enrich_and_schedule_helpers() {
-    let users = vec![
+fn sample_users() -> Vec<User> {
+    vec![
         sample_user(1, "Alice"),
         User {
             id: 2,
@@ -394,11 +195,11 @@ fn enrich_and_schedule_helpers() {
             lastname: "Silva".into(),
             ..User::default()
         },
-    ];
-    assert_eq!(user_display_name(&users[0]), "Alice");
-    assert_eq!(user_display_name(&users[1]), "Bob Silva");
-    let index = hourglass::hg::enrich::index_users_by_id(&users);
-    let notifications = vec![
+    ]
+}
+
+fn sample_notifications() -> Vec<Notification> {
+    vec![
         Notification {
             id: 1,
             date: "2026-12-01".into(),
@@ -421,7 +222,16 @@ fn enrich_and_schedule_helpers() {
             assignee: 2,
             ..Notification::default()
         },
-    ];
+    ]
+}
+
+#[test]
+fn enrich_notifications_and_meetings() {
+    let users = sample_users();
+    assert_eq!(user_display_name(&users[0]), "Alice");
+    assert_eq!(user_display_name(&users[1]), "Bob Silva");
+    let index = hourglass::hg::enrich::index_users_by_id(&users);
+    let notifications = sample_notifications();
     assert!(has_substitute(&notifications, &notifications[0]));
     let titles = HashMap::from([(7, "Bible Reading".to_string())]);
     let enriched = enrich_declined_notifications(&notifications, &index, Some(&titles));
@@ -451,7 +261,12 @@ fn enrich_and_schedule_helpers() {
             .map(String::as_str),
         Some("Bible Reading")
     );
+}
 
+#[test]
+fn enrich_attendants_privileges_and_schedule() {
+    let users = sample_users();
+    let index = hourglass::hg::enrich::index_users_by_id(&users);
     let attendants = vec![AVAttendant {
         id: 1,
         kind: "video".into(),
@@ -475,37 +290,70 @@ fn enrich_and_schedule_helpers() {
     assert_eq!(entries[0].source, "av_attendant");
 }
 
+fn cart_active_locations() -> Vec<PWLocation> {
+    vec![
+        PWLocation {
+            id: 1,
+            name: "Plaza".into(),
+            ..Default::default()
+        },
+        PWLocation {
+            id: 2,
+            name: "Riverside".into(),
+            ..Default::default()
+        },
+    ]
+}
+
+fn cart_sample_users() -> Vec<User> {
+    vec![
+        sample_user(10, "Ana"),
+        User {
+            id: 11,
+            firstname: "Bruno".into(),
+            lastname: "Costa".into(),
+            ..User::default()
+        },
+        sample_user(12, "Carla"),
+    ]
+}
+
+fn cart_sample_source() -> String {
+    "\u{feff}local,data,inicio,fim,publicador1,publicador2\n\
+Plaza,01/12/2026,08:00,09:30,Ana,\n\
+Plaza,2026-12-02,9h30,11:00,Bruno Costa,Carla\n\
+\n"
+    .to_string()
+}
+
 #[test]
-fn cart_parse_validation_and_build() {
-    let source = "\u{feff}local,data,inicio,fim,publicador1,publicador2\n\
-Praça,01/12/2026,08:00,09:30,Ana,\n\
-Praça,2026-12-02,9h30,11:00,Bruno Costa,Carla\n\
-\n";
-    let rows = cart::parse(source).expect("parse");
+fn cart_parse_validates_headers_dates_and_ranges() {
+    let rows = cart::parse(&cart_sample_source()).expect("parse");
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[0].date, NaiveDate::from_ymd_opt(2026, 12, 1).unwrap());
     assert_eq!(rows[0].start, "08:00");
     assert_eq!(rows[1].end, "11:00");
     let bad = cart::parse("local,data,inicio,fim\n");
-    assert!(bad.expect_err("header").contains("cabeçalho deve ser"));
+    assert!(bad.expect_err("header").contains("header must be"));
     let bad_rows = cart::parse(
-        "local,data,inicio,fim,publicador1,publicador2\nPraça,31/02/2026,08:00,09:00,Ana,\n",
+        "local,data,inicio,fim,publicador1,publicador2\nPlaza,31/02/2026,08:00,09:00,Ana,\n",
     )
     .expect_err("date");
-    assert!(bad_rows.contains("linha 2"), "{bad_rows}");
+    assert!(bad_rows.contains("line 2"), "{bad_rows}");
     let bad_range = cart::parse(
-        "local,data,inicio,fim,publicador1,publicador2\nPraça,01/12/2026,09:00,08:00,Ana,\n",
+        "local,data,inicio,fim,publicador1,publicador2\nPlaza,01/12/2026,09:00,08:00,Ana,\n",
     )
     .expect_err("range");
-    assert!(
-        bad_range.contains("fim deve ser depois do início"),
-        "{bad_range}"
-    );
+    assert!(bad_range.contains("end must be after start"), "{bad_range}");
+}
 
+#[test]
+fn cart_build_resolves_entities_and_creates_entries() {
+    let rows = cart::parse(&cart_sample_source()).expect("parse");
     let locations = vec![
         PWLocation {
             id: 1,
-            name: "Praça".into(),
+            name: "Plaza".into(),
             ..Default::default()
         },
         PWLocation {
@@ -515,16 +363,6 @@ Praça,2026-12-02,9h30,11:00,Bruno Costa,Carla\n\
             ..Default::default()
         },
     ];
-    let users = vec![
-        sample_user(10, "Ana"),
-        User {
-            id: 11,
-            firstname: "Bruno".into(),
-            lastname: "Costa".into(),
-            ..User::default()
-        },
-        sample_user(12, "Carla"),
-    ];
     let existing = vec![PWSlot {
         id: 99,
         location_id: 1,
@@ -532,7 +370,7 @@ Praça,2026-12-02,9h30,11:00,Bruno Costa,Carla\n\
         duration: "1.50".into(),
         ..Default::default()
     }];
-    let plan = cart::build(&rows, &locations, &users, &existing);
+    let plan = cart::build(&rows, &locations, &cart_sample_users(), &existing);
     assert!(plan.problems.is_empty(), "{:?}", plan.problems);
     assert_eq!(plan.entries.len(), 3);
     assert_eq!(
@@ -544,48 +382,39 @@ Praça,2026-12-02,9h30,11:00,Bruno Costa,Carla\n\
     assert_eq!(plan.entries[1].publisher_id, 11);
     assert_eq!(plan.entries[1].publisher_name, "Bruno Costa");
     assert_eq!(plan.entries[2].publisher_id, 12);
+}
 
-    let dup_source = "local,data,inicio,fim,publicador1,publicador2\nPraça,03/12/2026,08:00,09:00,Ana,\nBeira,03/12/2026,08:00,09:00,Ana,\n";
+#[test]
+fn cart_build_reports_duplicate_and_overlap_conflicts() {
+    let locations = cart_active_locations();
+    let users = cart_sample_users();
+    let dup_source = "local,data,inicio,fim,publicador1,publicador2\nPlaza,03/12/2026,08:00,09:00,Ana,\nRiverside,03/12/2026,08:00,09:00,Ana,\n";
     let dup_rows = cart::parse(dup_source).expect("rows");
-    let locations = vec![
-        PWLocation {
-            id: 1,
-            name: "Praça".into(),
-            ..Default::default()
-        },
-        PWLocation {
-            id: 2,
-            name: "Beira".into(),
-            ..Default::default()
-        },
-    ];
     let plan = cart::build(&dup_rows, &locations, &users, &[]);
-    assert!(
-        plan.problems
-            .iter()
-            .any(|problem| problem.message.contains("já está escalado"))
-    );
-
-    let overlap_source = "local,data,inicio,fim,publicador1,publicador2\nPraça,01/12/2026,08:00,09:00,Ana,\nPraça,01/12/2026,08:30,09:30,Carla,\n";
+    assert!(plan.problems.iter().any(|problem| {
+        problem
+            .message
+            .contains("already scheduled in the same time slot")
+    }));
+    let overlap_source = "local,data,inicio,fim,publicador1,publicador2\nPlaza,01/12/2026,08:00,09:00,Ana,\nPlaza,01/12/2026,08:30,09:30,Carla,\n";
     let overlap_rows = cart::parse(overlap_source).expect("rows");
     let plan = cart::build(&overlap_rows, &locations, &users, &[]);
     assert!(
         plan.problems
             .iter()
-            .any(|problem| problem.message.contains("conflito de horário"))
+            .any(|problem| problem.message.contains("time conflict"))
     );
     assert_eq!(
         plan.problems
             .iter()
-            .filter(|p| p.message.contains("conflito"))
+            .filter(|p| p.message.contains("time conflict"))
             .count(),
         1
     );
 }
 
-#[test]
-fn cart_copy_export_desired_and_compare() {
-    let source = vec![
+fn cart_copy_source_slots() -> Vec<PWSlot> {
+    vec![
         PWSlot {
             id: 1,
             location_id: 1,
@@ -618,7 +447,16 @@ fn cart_copy_export_desired_and_compare() {
             assignee_id: Some(11),
             ..Default::default()
         },
-    ];
+    ]
+}
+
+fn cart_export_users() -> Vec<User> {
+    vec![sample_user(10, "Ana"), sample_user(11, "Bruno")]
+}
+
+#[test]
+fn cart_copy_month_deduplicates_and_detects_clash() {
+    let source = cart_copy_source_slots();
     let target = NaiveDate::from_ymd_opt(2026, 12, 1).unwrap();
     let existing = vec![PWSlot {
         id: 50,
@@ -677,22 +515,14 @@ fn cart_copy_export_desired_and_compare() {
         clash
             .problems
             .iter()
-            .any(|problem| problem.message.contains("dois locais"))
+            .any(|problem| problem.message.contains("two locations"))
     );
+}
 
-    let locations = vec![
-        PWLocation {
-            id: 1,
-            name: "Praça".into(),
-            ..Default::default()
-        },
-        PWLocation {
-            id: 2,
-            name: "Beira".into(),
-            ..Default::default()
-        },
-    ];
-    let users = vec![sample_user(10, "Ana"), sample_user(11, "Bruno")];
+#[test]
+fn cart_exports_sheet_desired_rows_and_months() {
+    let locations = cart_active_locations();
+    let users = cart_export_users();
     let slots = vec![
         PWSlot {
             id: 1,
@@ -714,19 +544,32 @@ fn cart_copy_export_desired_and_compare() {
     let (rows, problems) = cart::to_sheet(&slots, &locations, &users);
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].location, "Praça");
+    assert_eq!(rows[0].location, "Plaza");
     assert_eq!(rows[0].date, "01/12/2026");
     assert_eq!(rows[0].start, "08:00");
     assert_eq!(rows[0].end, "09:30");
     assert_eq!(rows[0].publisher1, "Ana");
     assert_eq!(rows[0].publisher2, "Bruno");
 
-    let sheet = "local,data,inicio,fim,publicador1,publicador2\nPraça,01/12/2026,08:00,09:30,Ana,Bruno\nBeira,02/12/2026,10:00,11:00,,\n";
+    let sheet = "local,data,inicio,fim,publicador1,publicador2\nPlaza,01/12/2026,08:00,09:30,Ana,Bruno\nRiverside,02/12/2026,10:00,11:00,,\n";
     let parsed = cart::parse(sheet).expect("rows");
     let (desired, problems) = cart::desired(&parsed, &locations, &users);
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(desired.len(), 3);
     assert_eq!(desired[2].publisher_id, 0);
+    let (start, end) = cart::sheet_months(&parsed).expect("months");
+    assert_eq!(start, NaiveDate::from_ymd_opt(2026, 12, 1).unwrap());
+    assert_eq!(end, NaiveDate::from_ymd_opt(2026, 12, 31).unwrap());
+}
+
+#[test]
+fn cart_compare_reports_create_and_delete() {
+    let locations = cart_active_locations();
+    let users = cart_export_users();
+    let sheet = "local,data,inicio,fim,publicador1,publicador2\nPlaza,01/12/2026,08:00,09:30,Ana,Bruno\nRiverside,02/12/2026,10:00,11:00,,\n";
+    let parsed = cart::parse(sheet).expect("rows");
+    let (desired, problems) = cart::desired(&parsed, &locations, &users);
+    assert!(problems.is_empty(), "{problems:?}");
     let live = vec![
         PWSlot {
             id: 5,
@@ -757,9 +600,6 @@ fn cart_copy_export_desired_and_compare() {
     assert_eq!(diff.create.len(), 1);
     assert_eq!(diff.delete.len(), 1);
     assert_eq!(diff.delete[0].id, 7);
-    let (start, end) = cart::sheet_months(&parsed).expect("months");
-    assert_eq!(start, NaiveDate::from_ymd_opt(2026, 12, 1).unwrap());
-    assert_eq!(end, NaiveDate::from_ymd_opt(2026, 12, 31).unwrap());
 }
 
 #[test]
@@ -824,23 +664,27 @@ fn cleanup_rules_digest_and_assign_swap_tokens() {
     normalize_api_base_url("https://app.hourglass-app.com/custom").unwrap_err();
 }
 
-#[test]
-fn cleanup_plan_rotates_and_skips_unsafe_rows() {
-    let users = vec![sample_user(1, "One"), sample_user(2, "Two")];
-    let rules = CleanupRules {
+fn cleanup_plan_rules() -> CleanupRules {
+    CleanupRules {
         eligible_user_ids: vec![1, 2],
         types: vec!["video".into()],
         max_assignments_per_user_per_month: 0,
         disallow_same_date: true,
-    };
-    let history = vec![AVAttendant {
+    }
+}
+
+fn cleanup_plan_history() -> Vec<AVAttendant> {
+    vec![AVAttendant {
         id: 1,
         kind: "video".into(),
         assignee: Some(1),
         date: "2026-02-01".into(),
         ..Default::default()
-    }];
-    let target = vec![
+    }]
+}
+
+fn cleanup_plan_target_rows() -> Vec<AVAttendant> {
+    vec![
         AVAttendant {
             id: 10,
             kind: "video".into(),
@@ -906,7 +750,15 @@ fn cleanup_plan_rotates_and_skips_unsafe_rows() {
             status: "Aceito".into(),
             ..Default::default()
         },
-    ];
+    ]
+}
+
+#[test]
+fn cleanup_plan_rotates_and_skips_unsafe_rows() {
+    let users = vec![sample_user(1, "One"), sample_user(2, "Two")];
+    let rules = cleanup_plan_rules();
+    let history = cleanup_plan_history();
+    let target = cleanup_plan_target_rows();
     let month = NaiveDate::from_ymd_opt(2026, 3, 1).unwrap();
     let plan = build_cleanup_plan(month, &history, &target, &users, &rules, 1, 3).expect("plan");
     assert!(plan.dry_run);
@@ -933,7 +785,15 @@ fn cleanup_plan_rotates_and_skips_unsafe_rows() {
     assert!(reasons.contains(&"published"));
     assert!(reasons.contains(&"confirmed"));
     assert!(reasons.contains(&"status_not_unsent"));
+}
 
+#[test]
+fn cleanup_plan_rejects_invalid_rules() {
+    let users = vec![sample_user(1, "One"), sample_user(2, "Two")];
+    let rules = cleanup_plan_rules();
+    let history = cleanup_plan_history();
+    let target = cleanup_plan_target_rows();
+    let month = NaiveDate::from_ymd_opt(2026, 3, 1).unwrap();
     let mut bad = rules.clone();
     bad.eligible_user_ids.clear();
     build_cleanup_plan(month, &history, &target, &users, &bad, 1, 3).unwrap_err();
@@ -948,156 +808,14 @@ fn cleanup_plan_rotates_and_skips_unsafe_rows() {
     build_cleanup_plan(month, &history, &target, &users, &no_rules, 1, 3).unwrap_err();
 }
 
-struct MockAnalyzer {
-    results: HashMap<String, Vec<Rejection>>,
-    calls: AtomicUsize,
-}
-
-#[async_trait]
-impl SectionAnalyzer for MockAnalyzer {
-    async fn analyze_section(&self, section: &str) -> hourglass::Result<JobResult> {
-        self.calls.fetch_add(1, Ordering::SeqCst);
-        let rejections = self.results.get(section).cloned().unwrap_or_default();
-        Ok(JobResult {
-            section: section.to_string(),
-            total: rejections.len(),
-            rejections,
-            duration: Duration::from_millis(1),
-            error: None,
-        })
-    }
-}
-
-struct MockStorage {
-    saved: Mutex<usize>,
-    jobs: Mutex<usize>,
-}
-
-#[async_trait]
-impl Storage for MockStorage {
-    async fn save_rejections(&self, rejections: &[Rejection]) -> hourglass::Result<()> {
-        *self.saved.lock().unwrap() += rejections.len();
-        Ok(())
-    }
-    async fn record_job_execution(
-        &self,
-        _job_name: &str,
-        _success: bool,
-        _error_msg: &str,
-    ) -> hourglass::Result<()> {
-        *self.jobs.lock().unwrap() += 1;
-        Ok(())
-    }
-}
-
-struct MockNotifier {
-    calls: Mutex<Vec<Vec<Rejection>>>,
-    fail: bool,
-}
-
-#[async_trait]
-impl RejectionNotifier for MockNotifier {
-    async fn send_rejections(&self, rejections: &[Rejection]) -> hourglass::Result<()> {
-        self.calls.lock().unwrap().push(rejections.to_vec());
-        if self.fail {
-            return Err(hourglass::Error::Message("send failed".into()));
-        }
-        Ok(())
-    }
-}
-
-#[tokio::test]
-async fn scheduler_analysis_persists_notifies_only_on_change_and_gates_failures() {
-    let rejection = Rejection {
-        section: "Mechanical Parts".into(),
-        who: "Alice".into(),
-        what: "Audio/Video & Indicators".into(),
-        when: "2026-12-01".into(),
-        timestamp: Utc::now(),
-    };
-    let analyzer = Arc::new(MockAnalyzer {
-        results: HashMap::from([("Mechanical Parts".to_string(), vec![rejection.clone()])]),
-        calls: AtomicUsize::new(0),
-    });
-    let storage = Arc::new(MockStorage {
-        saved: Mutex::new(0),
-        jobs: Mutex::new(0),
-    });
-    let notifier = Arc::new(MockNotifier {
-        calls: Mutex::new(Vec::new()),
-        fail: false,
-    });
-    let telemetry = Arc::new(TelemetryClient::new(TelemetryConfig::default()));
-    let analyzer_trait: Arc<dyn SectionAnalyzer> = Arc::<MockAnalyzer>::clone(&analyzer);
-    let storage_trait: Arc<dyn Storage> = Arc::<MockStorage>::clone(&storage);
-    let notifier_trait: Arc<dyn RejectionNotifier> = Arc::<MockNotifier>::clone(&notifier);
-    let scheduler = Scheduler::new(
-        Config::default(),
-        Arc::clone(&telemetry),
-        analyzer_trait,
-        Some(storage_trait),
-    );
-    scheduler.set_notifier(notifier_trait);
-    scheduler.run_analysis().await.expect("run");
-    assert_eq!(analyzer.calls.load(Ordering::SeqCst), 4);
-    assert_eq!(*storage.saved.lock().unwrap(), 1);
-    assert_eq!(notifier.calls.lock().unwrap().len(), 1);
-    scheduler.run_analysis().await.expect("same run");
-    assert_eq!(
-        notifier.calls.lock().unwrap().len(),
-        1,
-        "unchanged snapshot is suppressed"
-    );
-
-    let failing = Arc::new(MockNotifier {
-        calls: Mutex::new(Vec::new()),
-        fail: true,
-    });
-    let analyzer_trait: Arc<dyn SectionAnalyzer> = Arc::<MockAnalyzer>::clone(&analyzer);
-    let failing_trait: Arc<dyn RejectionNotifier> = Arc::<MockNotifier>::clone(&failing);
-    let scheduler = Scheduler::new(
-        Config::default(),
-        Arc::clone(&telemetry),
-        analyzer_trait,
-        Some(storage),
-    );
-    scheduler.set_notifier(failing_trait);
-    assert!(scheduler.run_analysis().await.is_err());
-    assert_eq!(failing.calls.lock().unwrap().len(), 1);
-    // Failure resets the cache so the same snapshot is retried on the next run.
-    assert!(scheduler.run_analysis().await.is_err());
-    assert_eq!(failing.calls.lock().unwrap().len(), 2);
-
-    assert_eq!(interval_for_hour(6), ChronoDuration::minutes(30));
-    assert_eq!(interval_for_hour(21), ChronoDuration::minutes(30));
-    assert_eq!(interval_for_hour(22), ChronoDuration::hours(2));
-    assert_eq!(
-        build_notification_summary(&[
-            rejection.clone(),
-            Rejection {
-                section: "Field Ministry".into(),
-                who: "B".into(),
-                ..rejection
-            }
-        ]),
-        "2 rejections detected. Sections: Mechanical Parts (1), Field Ministry (1)"
-    );
-    let cache = RejectionCache::new();
-    assert!(!cache.has_changes(&[]));
-    let cached = Rejection {
-        section: "Mechanical Parts".into(),
-        who: "A".into(),
-        what: "Video".into(),
-        when: "2026-12-01".into(),
-        timestamp: Utc::now(),
-    };
-    assert!(cache.has_changes(std::slice::from_ref(&cached)));
-    assert!(!cache.has_changes(&[cached]));
-}
-
-#[tokio::test]
-async fn authenticator_registers_and_logs_in_with_webauthn() {
-    let server = MockServer::start().await;
+async fn register_webauthn_test_credential(
+    server: &MockServer,
+) -> (
+    tempfile::TempDir,
+    std::path::PathBuf,
+    Authenticator,
+    hourglass::Credential,
+) {
     Mock::given(method("GET"))
         .and(path("/api/v0.2/auth/webauthn/register/begin"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
@@ -1107,22 +825,30 @@ async fn authenticator_registers_and_logs_in_with_webauthn() {
                 "challenge": "reg-challenge"
             }
         })))
-        .mount(&server)
+        .mount(server)
         .await;
     Mock::given(method("POST"))
         .and(path("/api/v0.2/auth/webauthn/register/finish"))
         .respond_with(ResponseTemplate::new(201))
-        .mount(&server)
+        .mount(server)
         .await;
     let dir = tempdir().expect("dir");
     let credentials_path = dir.path().join("webauthn-credentials.json");
     let authenticator = Authenticator::new(&credentials_path, &server.uri()).expect("auth");
     let credential = authenticator
-        .register("Hourglass CLI")
+        .register("hourglass-cli")
         .await
         .expect("register");
+    (dir, credentials_path, authenticator, credential)
+}
+
+#[tokio::test]
+async fn authenticator_registers_webauthn_credential_with_valid_attestation() {
+    let server = MockServer::start().await;
+    let (_dir, credentials_path, _authenticator, credential) =
+        register_webauthn_test_credential(&server).await;
     assert_eq!(credential.rp_id, "hourglass-app.com");
-    assert_eq!(credential.user_name, "Hourglass CLI");
+    assert_eq!(credential.user_name, "hourglass-cli");
     assert_eq!(credential.user_id, "dXNlci0x");
     assert_ne!(credential.id, "");
     let mode = std::fs::metadata(&credentials_path)
@@ -1161,7 +887,13 @@ async fn authenticator_registers_and_logs_in_with_webauthn() {
         )
         .expect("decode attestation");
     assert_eq!(attestation[0], 0xa3, "attestation is a 3-key CBOR map");
+}
 
+#[tokio::test]
+async fn authenticator_authenticates_webauthn_login_and_updates_counter() {
+    let server = MockServer::start().await;
+    let (_dir, credentials_path, authenticator, _credential) =
+        register_webauthn_test_credential(&server).await;
     Mock::given(method("GET"))
         .and(path("/api/v0.2/auth/webauthn/login/begin"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
@@ -1203,9 +935,10 @@ async fn authenticator_registers_and_logs_in_with_webauthn() {
     assert_eq!(client_data["origin"], "https://app.hourglass-app.com");
 }
 
-#[tokio::test]
-async fn token_manager_persists_renewed_tokens_atomically() {
-    let server = MockServer::start().await;
+async fn register_token_manager_credentials(
+    server: &MockServer,
+    credentials_path: &std::path::Path,
+) {
     Mock::given(method("GET"))
         .and(path("/api/v0.2/auth/webauthn/register/begin"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
@@ -1215,22 +948,27 @@ async fn token_manager_persists_renewed_tokens_atomically() {
                 "challenge": "c"
             }
         })))
-        .mount(&server)
+        .mount(server)
         .await;
     Mock::given(method("POST"))
         .and(path("/api/v0.2/auth/webauthn/register/finish"))
         .respond_with(ResponseTemplate::new(200))
-        .mount(&server)
+        .mount(server)
         .await;
+    let authenticator = Authenticator::new(credentials_path, &server.uri()).expect("auth");
+    authenticator
+        .register("hourglass-cli")
+        .await
+        .expect("register");
+}
+
+#[tokio::test]
+async fn token_manager_persists_renewed_tokens_atomically() {
+    let server = MockServer::start().await;
     let dir = tempdir().expect("dir");
     let credentials_path = dir.path().join("webauthn-credentials.json");
     let tokens_path = dir.path().join("auth-tokens.json");
-    let authenticator = Authenticator::new(&credentials_path, &server.uri()).expect("auth");
-    authenticator
-        .register("Hourglass CLI")
-        .await
-        .expect("register");
-
+    register_token_manager_credentials(&server, &credentials_path).await;
     Mock::given(method("GET"))
         .and(path("/api/v0.2/auth/webauthn/login/begin"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
@@ -1276,10 +1014,28 @@ async fn token_manager_persists_renewed_tokens_atomically() {
         .mode()
         & 0o777;
     assert_eq!(mode, 0o600);
-    let mut foreign = serde_json::from_value::<hourglass::Tokens>(persisted).expect("tokens");
-    foreign.origin = Some("https://other.example".into());
+}
+
+#[tokio::test]
+async fn token_manager_rejects_tokens_for_foreign_origin() {
+    let server = MockServer::start().await;
+    let dir = tempdir().expect("dir");
+    let credentials_path = dir.path().join("webauthn-credentials.json");
+    let tokens_path = dir.path().join("auth-tokens.json");
+    register_token_manager_credentials(&server, &credentials_path).await;
+    let foreign = hourglass::Tokens {
+        hg_login: "renewed-login".into(),
+        xsrf_token: "renewed-xsrf".into(),
+        expires_at: Some(Utc::now() + ChronoDuration::hours(1)),
+        origin: Some("https://other.example".into()),
+    };
     std::fs::write(&tokens_path, serde_json::to_vec(&foreign).expect("json")).expect("write");
     std::fs::set_permissions(&tokens_path, std::fs::Permissions::from_mode(0o600)).expect("chmod");
+    let manager = Arc::new(
+        TokenManager::new(credentials_path.to_string_lossy().as_ref(), &server.uri())
+            .expect("tm")
+            .with_tokens_path(tokens_path.to_string_lossy().as_ref()),
+    );
     let origin_err = manager.load_tokens().expect_err("foreign origin rejected");
     assert!(
         origin_err

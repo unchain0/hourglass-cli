@@ -1,3 +1,13 @@
+//! Interactive authentication setup that bootstraps browser tokens and WebAuthn renewal.
+
+#![cfg_attr(
+    test,
+    expect(
+        clippy::expect_used,
+        reason = "unit tests assert with panicking helpers"
+    )
+)]
+
 use std::io::{BufRead as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -12,19 +22,30 @@ use hourglass::fs_util::{ensure_private_dir, write_private_atomic};
 use hourglass::models::Tokens;
 use hourglass::{Error, Result};
 
+/// Production Hourglass web origin.
 const DEFAULT_BASE_URL: &str = "https://app.hourglass-app.com";
+/// Per-user config directory under HOME.
 const DEFAULT_CONFIG_DIR: &str = ".hourglass-cli";
+/// Token file name stored inside the config directory.
 const DEFAULT_TOKENS_FILE: &str = "auth-tokens.json";
+/// Display layout for token expiry timestamps.
 const TOKEN_DATE_LAYOUT: &str = "%Y-%m-%d %H:%M:%S";
+/// Default remote token path offered for SCP upload.
 const VPS_DEFAULT_TOKENS_PATH: &str = "~/.hourglass-cli/auth-tokens.json";
 
+/// Resolved configuration, token, credential, and Chrome profile paths.
 struct SetupPaths {
+    /// Per-user configuration directory.
     config_dir: PathBuf,
+    /// Persisted token file path.
     tokens_path: PathBuf,
+    /// WebAuthn credential file path.
     credentials_path: PathBuf,
+    /// Persistent Chrome profile directory.
     profile_dir: PathBuf,
 }
 
+/// Read one trimmed line from stdin, returning an empty string on EOF.
 fn console_read_line() -> Result<String> {
     let mut line = String::new();
     let stdin = std::io::stdin();
@@ -38,6 +59,7 @@ fn console_read_line() -> Result<String> {
     Ok(line.trim().to_string())
 }
 
+/// Print a prompt and return whether the operator answered `yes` case-insensitively.
 fn confirm(prompt: &str) -> Result<bool> {
     print!("{prompt}");
     let _ = std::io::stdout().flush();
@@ -45,6 +67,7 @@ fn confirm(prompt: &str) -> Result<bool> {
     Ok(input.eq_ignore_ascii_case("yes"))
 }
 
+/// Format token expiry in local time, or a zero timestamp when unset.
 fn format_expiry(tokens: &Tokens) -> String {
     tokens.expires_at.map_or_else(
         || "0001-01-01 00:00:00".into(),
@@ -57,6 +80,7 @@ fn format_expiry(tokens: &Tokens) -> String {
     )
 }
 
+/// Render the remaining time until expiry rounded to the nearest minute.
 fn human_remaining(expires_at: Option<chrono::DateTime<Utc>>) -> String {
     let Some(expires_at) = expires_at else {
         return "0s".into();
@@ -78,6 +102,7 @@ fn human_remaining(expires_at: Option<chrono::DateTime<Utc>>) -> String {
     }
 }
 
+/// Truncate display text to `max_len` bytes and append an ellipsis.
 fn truncate(value: &str, max_len: usize) -> String {
     if value.len() <= max_len {
         value.to_string()
@@ -86,6 +111,7 @@ fn truncate(value: &str, max_len: usize) -> String {
     }
 }
 
+/// Load tokens from path, returning None when the file does not exist.
 fn check_existing_tokens(path: &Path) -> Result<Option<Tokens>> {
     match std::fs::read(path) {
         Ok(data) => {
@@ -98,6 +124,7 @@ fn check_existing_tokens(path: &Path) -> Result<Option<Tokens>> {
     }
 }
 
+/// Build bootstrap tokens from environment cookies when no credential exists yet.
 fn environment_bootstrap_tokens(credentials_path: &Path) -> Option<Tokens> {
     let hg_login = std::env::var("HOURGLASS_HGLOGIN_COOKIE").ok()?;
     let xsrf = std::env::var("HOURGLASS_XSRF_TOKEN").ok()?;
@@ -115,17 +142,47 @@ fn environment_bootstrap_tokens(credentials_path: &Path) -> Option<Tokens> {
     })
 }
 
-fn save_tokens(path: &Path, base_url: &str, tokens: &Tokens) -> Result<()> {
-    let mut persisted = tokens.clone();
-    if persisted.origin.is_none() {
-        persisted.origin = Some(normalize_web_authn_base_url(base_url));
-    }
-    let data = serde_json::to_vec_pretty(&persisted)
-        .map_err(|err| Error::Message(format!("failed to marshal tokens: {err}")))?;
+/// Serialize tokens as pretty-printed JSON bytes.
+fn serialize_tokens_pretty<T>(value: &T) -> std::result::Result<Vec<u8>, serde_json::Error>
+where
+    T: serde::Serialize,
+{
+    serde_json::to_vec_pretty(value)
+}
+
+/// Serialize tokens as pretty JSON and write them atomically with private permissions.
+#[expect(
+    clippy::expect_used,
+    clippy::unwrap_in_result,
+    reason = "tokens contain only finite strings and an optional timestamp"
+)]
+fn write_tokens_json(path: &Path, value: &Tokens) -> Result<()> {
+    let data = serialize_tokens_pretty(value).expect("serialize tokens");
     write_private_atomic(path, &data)
         .map_err(|err| Error::Message(format!("failed to write tokens file: {err}")))
 }
 
+/// Persist tokens atomically with the normalized origin and private permissions.
+fn save_tokens(path: &Path, base_url: &str, tokens: &Tokens) -> Result<()> {
+    let mut persisted = tokens.clone();
+    let default_origin = normalize_web_authn_base_url(base_url);
+    persisted.origin.get_or_insert(default_origin);
+    write_tokens_json(path, &persisted)
+}
+
+/// Persist manual-login tokens with the authentication error prefix.
+fn save_authenticated_tokens(path: &Path, base_url: &str, tokens: &Tokens) -> Result<()> {
+    save_tokens(path, base_url, tokens)
+        .map_err(|err| Error::Message(format!("failed to save tokens: {err}")))
+}
+
+/// Persist environment-bootstrap tokens with the bootstrap error prefix.
+fn persist_bootstrap_tokens(path: &Path, base_url: &str, tokens: &Tokens) -> Result<()> {
+    save_tokens(path, base_url, tokens)
+        .map_err(|err| Error::Message(format!("failed to save bootstrap tokens: {err}")))
+}
+
+/// Register a WebAuthn credential for automatic renewal using the session cookies.
 async fn register_webauthn_credential(
     credentials_path: &Path,
     base_url: &str,
@@ -136,7 +193,7 @@ async fn register_webauthn_credential(
         .map_err(|err| Error::Message(format!("failed to create authenticator: {err}")))?;
     authenticator.set_cookies(&tokens.xsrf_token, &tokens.hg_login);
     authenticator
-        .register("Hourglass CLI")
+        .register("hourglass-cli")
         .await
         .map_err(|err| Error::Message(format!("failed to register credential: {err}")))?;
     println!("   📁 Credential stored at: {}", credentials_path.display());
@@ -144,6 +201,7 @@ async fn register_webauthn_credential(
     Ok(())
 }
 
+/// Copy a local file to a remote host path with scp, inheriting output.
 fn copy_with_scp(local_path: &str, remote_host: &str, remote_path: &str) -> Result<()> {
     let status = Command::new("scp")
         .arg("-p")
@@ -161,6 +219,7 @@ fn copy_with_scp(local_path: &str, remote_host: &str, remote_path: &str) -> Resu
     Ok(())
 }
 
+/// Derive the remote credentials path beside the remote tokens file.
 fn posix_join_credentials(tokens_path: &str) -> String {
     match tokens_path.rsplit_once('/') {
         Some((parent, _)) => format!("{parent}/webauthn-credentials.json"),
@@ -168,6 +227,7 @@ fn posix_join_credentials(tokens_path: &str) -> String {
     }
 }
 
+/// Offer to copy tokens and credentials to a VPS via scp and print next steps.
 fn ask_vps_upload_with_credentials(tokens_path: &Path, credentials_path: &Path) -> Result<()> {
     println!("📦 VPS Deployment");
     println!("==================");
@@ -179,17 +239,43 @@ fn ask_vps_upload_with_credentials(tokens_path: &Path, credentials_path: &Path) 
         println!("\n✅ Setup complete!");
         return Ok(());
     }
+    let mut read_line = console_read_line;
+    let mut copy_file = copy_auth_file;
+    ask_vps_upload_targets(
+        tokens_path,
+        credentials_path,
+        &mut read_line,
+        &mut copy_file,
+    )
+}
+
+/// Copy one authentication file to a remote host using scp.
+fn copy_auth_file(local_path: &Path, remote_host: &str, remote_path: &str) -> Result<()> {
+    copy_with_scp(
+        local_path.to_string_lossy().as_ref(),
+        remote_host,
+        remote_path,
+    )
+}
+
+/// Prompt for VPS host and targets, then copy both authentication files.
+fn ask_vps_upload_targets(
+    tokens_path: &Path,
+    credentials_path: &Path,
+    read_line: &mut dyn FnMut() -> Result<String>,
+    copy_file: &mut dyn FnMut(&Path, &str, &str) -> Result<()>,
+) -> Result<()> {
     println!();
     print!("🖥️  VPS host (user@host): ");
     let _ = std::io::stdout().flush();
-    let host = console_read_line()?;
+    let host = read_line()?;
     if host.is_empty() {
         println!("❌ VPS host cannot be empty");
         return Ok(());
     }
     print!("📂 VPS target path for tokens (default: {VPS_DEFAULT_TOKENS_PATH}): ");
     let _ = std::io::stdout().flush();
-    let tokens_target = console_read_line()?;
+    let tokens_target = read_line()?;
     let tokens_target = if tokens_target.is_empty() {
         VPS_DEFAULT_TOKENS_PATH.to_string()
     } else {
@@ -198,17 +284,9 @@ fn ask_vps_upload_with_credentials(tokens_path: &Path, credentials_path: &Path) 
     let credentials_target = posix_join_credentials(&tokens_target);
     println!();
     println!("📤 Transferring token file...");
-    copy_with_scp(
-        tokens_path.to_string_lossy().as_ref(),
-        &host,
-        &tokens_target,
-    )?;
+    copy_file(tokens_path, &host, &tokens_target)?;
     println!("📤 Transferring WebAuthn credential...");
-    copy_with_scp(
-        credentials_path.to_string_lossy().as_ref(),
-        &host,
-        &credentials_target,
-    )?;
+    copy_file(credentials_path, &host, &credentials_target)?;
     println!();
     println!("✅ Authentication files transferred successfully!");
     println!("   📄 Tokens:      {host}:{tokens_target}");
@@ -223,6 +301,7 @@ fn ask_vps_upload_with_credentials(tokens_path: &Path, credentials_path: &Path) 
     Ok(())
 }
 
+/// Run manual Chrome login, extract and save tokens, and register WebAuthn renewal.
 async fn authenticate_and_persist(
     base_url: &str,
     profile_dir: &Path,
@@ -261,8 +340,7 @@ async fn authenticate_and_persist(
         human_remaining(tokens.expires_at)
     );
     println!();
-    save_tokens(tokens_path, base_url, &tokens)
-        .map_err(|err| Error::Message(format!("failed to save tokens: {err}")))?;
+    save_authenticated_tokens(tokens_path, base_url, &tokens)?;
     if let Err(err) = register_webauthn_credential(credentials_path, base_url, &tokens).await {
         println!("⚠️  WebAuthn registration skipped.");
         println!("   Reason: {err}");
@@ -277,6 +355,7 @@ async fn authenticate_and_persist(
     ask_vps_upload_with_credentials(tokens_path, credentials_path)
 }
 
+/// Register WebAuthn renewal from an existing environment session and persist tokens.
 async fn bootstrap_environment_session(
     base_url: &str,
     tokens_path: &Path,
@@ -293,22 +372,23 @@ async fn bootstrap_environment_session(
                 "failed to bootstrap automatic renewal from environment session: {err}"
             ))
         })?;
-    save_tokens(tokens_path, base_url, tokens)
-        .map_err(|err| Error::Message(format!("failed to save bootstrap tokens: {err}")))?;
+    persist_bootstrap_tokens(tokens_path, base_url, tokens)?;
     println!(
         "✅ WebAuthn credential registered. The token-refresh command can now renew the session automatically."
     );
     ask_vps_upload_with_credentials(tokens_path, credentials_path)
 }
 
-async fn run() -> Result<()> {
-    println!("🔐 Hourglass Rejections CLI - Authentication Setup");
-    println!("============================================");
-    println!();
-    let base_url = std::env::var("HOURGLASS_URL")
+/// Resolve the API base URL from `HOURGLASS_URL`, falling back to production.
+fn resolve_base_url() -> String {
+    std::env::var("HOURGLASS_URL")
         .ok()
         .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| DEFAULT_BASE_URL.to_string());
+        .unwrap_or_else(|| DEFAULT_BASE_URL.to_string())
+}
+
+/// Resolve all setup paths from HOME and optional environment overrides.
+fn build_setup_paths() -> Result<SetupPaths> {
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .ok_or_else(|| Error::Message("failed to get home directory: HOME not set".into()))?;
@@ -319,12 +399,16 @@ async fn run() -> Result<()> {
         Ok(value) if !value.is_empty() => PathBuf::from(value),
         _ => config_dir.join("chrome-profile"),
     };
-    let paths = SetupPaths {
+    Ok(SetupPaths {
         config_dir,
         tokens_path,
         credentials_path,
         profile_dir,
-    };
+    })
+}
+
+/// Print the resolved configuration paths before creating directories.
+fn print_setup_paths(paths: &SetupPaths) {
     println!("📍 Configuration Directory: {}", paths.config_dir.display());
     println!("📄 Tokens File:         {}", paths.tokens_path.display());
     println!(
@@ -333,31 +417,26 @@ async fn run() -> Result<()> {
     );
     println!("🌐 Chrome Profile:      {}", paths.profile_dir.display());
     println!();
+}
+
+/// Create the private config and Chrome profile directories.
+fn ensure_setup_dirs(paths: &SetupPaths) -> Result<()> {
     ensure_private_dir(&paths.config_dir)
         .map_err(|err| Error::Message(format!("failed to create config directory: {err}")))?;
-    ensure_private_dir(&paths.profile_dir).map_err(|err| {
-        Error::Message(format!("failed to create chrome profile directory: {err}"))
-    })?;
+    ensure_private_dir(&paths.profile_dir)
+        .map_err(|err| Error::Message(format!("failed to create chrome profile directory: {err}")))
+}
 
-    let existing_tokens = check_existing_tokens(&paths.tokens_path)
-        .map_err(|err| Error::Message(format!("failed to check existing tokens: {err}")))?;
-    if let Some(environment_tokens) = environment_bootstrap_tokens(&paths.credentials_path) {
-        return bootstrap_environment_session(
-            &base_url,
-            &paths.tokens_path,
-            &paths.credentials_path,
-            &environment_tokens,
-        )
-        .await;
-    }
-    let continue_flow = match existing_tokens {
-        None => true,
+/// Prompt whether to continue authentication given any tokens already on disk.
+fn prompt_continue_with_existing(existing_tokens: Option<Tokens>) -> Result<bool> {
+    match existing_tokens {
+        None => Ok(true),
         Some(tokens) => {
             if tokens.is_expired(Utc::now()) {
                 println!("⚠️  Existing tokens have expired.");
                 println!("   ⏰ Expired at: {}", format_expiry(&tokens));
                 println!();
-                true
+                Ok(true)
             } else {
                 println!("✅ Valid tokens found!");
                 println!("   ⏰ Expires: {}", format_expiry(&tokens));
@@ -371,15 +450,38 @@ async fn run() -> Result<()> {
                     ))
                 })?;
                 if reauth {
-                    true
+                    Ok(true)
                 } else {
                     println!("\n✅ Using existing tokens.");
-                    false
+                    Ok(false)
                 }
             }
         }
-    };
-    if !continue_flow {
+    }
+}
+
+/// Set up paths, handle existing tokens, and run the authentication flow.
+async fn run() -> Result<()> {
+    println!("🔐 hourglass-cli - Authentication Setup");
+    println!("============================================");
+    println!();
+    let base_url = resolve_base_url();
+    let paths = build_setup_paths()?;
+    print_setup_paths(&paths);
+    ensure_setup_dirs(&paths)?;
+
+    let existing_tokens = check_existing_tokens(&paths.tokens_path)
+        .map_err(|err| Error::Message(format!("failed to check existing tokens: {err}")))?;
+    if let Some(environment_tokens) = environment_bootstrap_tokens(&paths.credentials_path) {
+        return bootstrap_environment_session(
+            &base_url,
+            &paths.tokens_path,
+            &paths.credentials_path,
+            &environment_tokens,
+        )
+        .await;
+    }
+    if !prompt_continue_with_existing(existing_tokens)? {
         return Ok(());
     }
     authenticate_and_persist(
@@ -391,6 +493,7 @@ async fn run() -> Result<()> {
     .await
 }
 
+/// Load env files, run setup, and exit non-zero when setup fails.
 #[tokio::main]
 async fn main() -> ExitCode {
     load_env_files();
@@ -400,5 +503,165 @@ async fn main() -> ExitCode {
             eprintln!("\n❌ Setup failed: {err}");
             ExitCode::from(1)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Serializer that always fails to exercise error mapping.
+    struct Broken;
+
+    impl serde::Serialize for Broken {
+        fn serialize<S>(&self, _serializer: S) -> std::result::Result<S::Ok, S::Error>
+        where
+            S: serde::Serializer,
+        {
+            Err(serde::ser::Error::custom("boom"))
+        }
+    }
+
+    fn sample_tokens() -> Tokens {
+        Tokens {
+            hg_login: "login".into(),
+            xsrf_token: "xsrf".into(),
+            expires_at: None,
+            origin: None,
+        }
+    }
+
+    #[test]
+    fn vps_target_read_errors_propagate_for_host_and_path() {
+        let mut host_reader = || Err(Error::Message("host input failed".into()));
+        let mut noop_copy = |_: &Path, _: &str, _: &str| Ok(());
+        noop_copy(Path::new("tokens.json"), "host", "remote").expect("noop copy");
+        let host_error = ask_vps_upload_targets(
+            Path::new("tokens.json"),
+            Path::new("credentials.json"),
+            &mut host_reader,
+            &mut noop_copy,
+        )
+        .expect_err("host read");
+        assert!(host_error.to_string().contains("host input failed"));
+        let mut calls = 0;
+        let mut target_reader = || {
+            calls += 1;
+            if calls == 1 {
+                Ok("user@host".into())
+            } else {
+                Err(Error::Message("target input failed".into()))
+            }
+        };
+        let target_error = ask_vps_upload_targets(
+            Path::new("tokens.json"),
+            Path::new("credentials.json"),
+            &mut target_reader,
+            &mut noop_copy,
+        )
+        .expect_err("target read");
+        assert!(target_error.to_string().contains("target input failed"));
+    }
+
+    #[test]
+    fn vps_upload_targets_cover_empty_custom_and_default_paths() {
+        let mut empty_host = || Ok(String::new());
+        let mut noop_copy = |_: &Path, _: &str, _: &str| Ok(());
+        noop_copy(Path::new("tokens.json"), "host", "remote").expect("noop copy");
+        ask_vps_upload_targets(
+            Path::new("tokens.json"),
+            Path::new("credentials.json"),
+            &mut empty_host,
+            &mut noop_copy,
+        )
+        .expect("empty host");
+        let cases = [vec!["user@host", ""], vec!["user@host", "remote.json"]];
+        for answers in cases {
+            let mut answers = answers.into_iter();
+            let mut reader = || Ok(answers.next().unwrap_or_default().to_string());
+            let mut uploads = Vec::new();
+            let mut copier = |local: &Path, host: &str, remote: &str| {
+                uploads.push((local.to_path_buf(), host.to_string(), remote.to_string()));
+                Ok(())
+            };
+            ask_vps_upload_targets(
+                Path::new("tokens.json"),
+                Path::new("credentials.json"),
+                &mut reader,
+                &mut copier,
+            )
+            .expect("upload");
+            assert_eq!(uploads.len(), 2);
+            assert_eq!(uploads[0].1, "user@host");
+        }
+    }
+
+    #[test]
+    fn formatting_and_token_writer_helpers_cover_fallback_paths() {
+        let tokens = sample_tokens();
+        assert_eq!(format_expiry(&tokens), "0001-01-01 00:00:00");
+        let future = Tokens {
+            expires_at: Some(Utc::now() + Duration::hours(2)),
+            ..sample_tokens()
+        };
+        assert_ne!(format_expiry(&future), "0001-01-01 00:00:00");
+        assert_eq!(human_remaining(None), "0s");
+        assert_eq!(
+            human_remaining(Some(Utc::now() + Duration::hours(2))),
+            "2h0m0s"
+        );
+        assert_eq!(
+            human_remaining(Some(Utc::now() + Duration::minutes(30))),
+            "30m0s"
+        );
+        let past = human_remaining(Some(Utc::now() - Duration::minutes(5)));
+        assert!(past.starts_with('-'), "{past}");
+        assert_eq!(truncate("abc", 5), "abc");
+        assert_eq!(truncate("abcdef", 3), "abc...");
+        assert_eq!(
+            posix_join_credentials("dir/tokens.json"),
+            "dir/webauthn-credentials.json"
+        );
+        assert_eq!(
+            posix_join_credentials("tokens.json"),
+            "webauthn-credentials.json"
+        );
+        let dir = tempfile::tempdir().expect("tempdir");
+        let _ = serialize_tokens_pretty(&Broken).expect_err("marshal error");
+        let blocker = dir.path().join("blocker");
+        std::fs::write(&blocker, b"x").expect("blocker");
+        let bad = blocker.join("t.json");
+        let _ = write_tokens_json(&bad, &tokens).expect_err("write error");
+        let err = save_authenticated_tokens(&bad, "https://example.test", &tokens)
+            .expect_err("save error");
+        assert!(err.to_string().contains("failed to save tokens"), "{err}");
+        let err = persist_bootstrap_tokens(&bad, "https://example.test", &tokens)
+            .expect_err("bootstrap save error");
+        assert!(
+            err.to_string().contains("failed to save bootstrap tokens"),
+            "{err}"
+        );
+        save_authenticated_tokens(
+            &dir.path().join("ok.json"),
+            "https://example.test/",
+            &tokens,
+        )
+        .expect("saved");
+    }
+
+    #[tokio::test]
+    async fn register_reports_authenticator_creation_error() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let blocker = dir.path().join("blocker");
+        std::fs::write(&blocker, b"x").expect("blocker");
+        let credentials = blocker.join("credentials.json");
+        let err =
+            register_webauthn_credential(&credentials, "https://example.test", &sample_tokens())
+                .await
+                .expect_err("creation error");
+        assert!(
+            err.to_string().contains("failed to create authenticator"),
+            "{err}"
+        );
     }
 }

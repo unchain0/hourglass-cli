@@ -26,6 +26,7 @@ const SECRET_KEYS: &[&str] = &[
 /// Replacement shown instead of a secret.
 pub const MASK: &str = "***";
 
+/// Returns whether `key` names a credential field.
 fn is_secret(key: &str) -> bool {
     let normalized: String = key
         .chars()
